@@ -1,3 +1,4 @@
+import JA from "../data/about_ja.json";
 import { Fragment } from "react";
 import { useLang } from "../lib/i18n";
 
@@ -149,7 +150,7 @@ const UK: Content = {
 
 export function AboutTab() {
   const { lang } = useLang();
-  const c = lang === "uk" ? UK : EN;
+  const c: Content = lang === "ja" ? JA : lang === "uk" ? UK : EN;
   return (
     <div className="about">
       <h1 className="about__title">{c.title}</h1>

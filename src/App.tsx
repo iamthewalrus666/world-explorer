@@ -72,6 +72,7 @@ export default function App() {
 
   setLocale(localeOf(lang)); // keep number formatting in sync (idempotent)
   useEffect(() => {
+    document.documentElement.lang = lang;
     try {
       localStorage.setItem("lang", lang);
     } catch {
@@ -99,10 +100,10 @@ export default function App() {
         c.name.toLowerCase().includes(q) ||
         c.capital.toLowerCase().includes(q) ||
         c.nameUk.toLowerCase().includes(q) ||
-        c.capitalUk.toLowerCase().includes(q)
+        c.capitalUk.toLowerCase().includes(q) || displayName("ja", c).toLowerCase().includes(q) || displayCapital("ja", c).toLowerCase().includes(q)
       );
     });
-  }, [continent, query]);
+  }, [continent, query, lang]);
 
   const selected = useMemo(
     () => COUNTRIES.find((c) => c.iso2 === selectedIso) ?? null,
@@ -118,9 +119,9 @@ export default function App() {
         c.name.toLowerCase().includes(q) ||
         c.capital.toLowerCase().includes(q) ||
         c.nameUk.toLowerCase().includes(q) ||
-        c.capitalUk.toLowerCase().includes(q)
+        c.capitalUk.toLowerCase().includes(q) || displayName("ja", c).toLowerCase().includes(q) || displayCapital("ja", c).toLowerCase().includes(q)
     ).slice(0, 8);
-  }, [query]);
+  }, [query, lang]);
 
   const byIso = useMemo(() => new Map(COUNTRIES.map((c) => [c.iso2, c])), []);
   const neighbors = useMemo(
@@ -152,13 +153,13 @@ export default function App() {
             type="button"
             className="brand"
             onClick={() => { setTab("map"); setSelectedIso(null); }}
-            aria-label="Home"
+            aria-label={t("a11y.home")}
           >
             <span className="brand__globe" aria-hidden>🌍</span>
             <span className="brand__name">World Explorer</span>
           </button>
 
-          <nav className="tabs" aria-label="Sections">
+          <nav className="tabs" aria-label={t("a11y.sections")}>
             <button
               className={`tab${tab === "map" ? " tab--active" : ""}`}
               onClick={() => setTab("map")}
@@ -215,7 +216,7 @@ export default function App() {
                   type="button"
                   className="search__clear"
                   onClick={() => setQuery("")}
-                  aria-label="Clear search"
+                  aria-label={t("a11y.clear")}
                 >
                   ✕
                 </button>
@@ -245,7 +246,8 @@ export default function App() {
             </div>
           )}
 
-          <div className="langtoggle" role="group" aria-label="Language">
+          <div className="langtoggle" role="group" aria-label={t("a11y.language")}>
+<button type="button" className={`langbtn${lang === "ja" ? " langbtn--on" : ""}`} onClick={() => setLang("ja")}>日本語</button>
             <button
               type="button"
               className={`langbtn${lang === "en" ? " langbtn--on" : ""}`}
@@ -341,7 +343,7 @@ export default function App() {
 
         {tab === "quiz" && (
           <div className="quiz-wrap">
-            <Quiz countries={COUNTRIES} />
+            <Quiz key={lang} countries={COUNTRIES} />
           </div>
         )}
 

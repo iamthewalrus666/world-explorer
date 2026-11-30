@@ -14,6 +14,7 @@ export function int(n: number | null | undefined): string {
 /** Compact USD: $1.46T, $3.05T, $812B, $24.5M. */
 export function usd(n: number | null | undefined): string {
   if (n == null) return DASH;
+  if (LOCALE === "ja-JP") return new Intl.NumberFormat("ja-JP", {notation:"compact", maximumFractionDigits:2}).format(n) + "米ドル";
   const abs = Math.abs(n);
   if (abs >= 1e12) return `$${(n / 1e12).toFixed(2)}T`;
   if (abs >= 1e9) return `$${(n / 1e9).toFixed(1)}B`;

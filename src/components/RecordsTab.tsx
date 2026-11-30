@@ -1,3 +1,4 @@
+import jaRecords from "../data/records_ja.json";
 import type { Country } from "../types";
 import { Flag } from "./Flag";
 import { displayName, useLang } from "../lib/i18n";
@@ -321,10 +322,10 @@ export function RecordsTab({ countries }: { countries: Country[] }) {
   return (
     <div className="records">
       <h1 className="records__title">
-        {lang === "uk" ? "🏆 Рекорди світу" : "🏆 World Records"}
+        {lang === "ja" ? "🏆 世界の記録" : lang === "uk" ? "🏆 Рекорди світу" : "🏆 World Records"}
       </h1>
       <p className="records__lead">
-        {lang === "uk"
+        {lang === "ja" ? "面積・人口・経済・自然から195か国を比べよう。記録は原版の掲載データに基づきます。" : lang === "uk"
           ? "Найбільше, найменше, найбагатше, наймирніше — 195 країн у цифрах."
           : "Biggest, smallest, richest, most peaceful — 195 countries by the numbers."}
       </p>
@@ -333,18 +334,23 @@ export function RecordsTab({ countries }: { countries: Country[] }) {
           <div key={i} className="record-card">
             <div className="record-card__emoji" aria-hidden>{r.emoji}</div>
             <div className="record-card__title">
-              {lang === "uk" ? r.titleUk : r.titleEn}
+              {lang === "ja" ? recordJa(r.titleEn) : lang === "uk" ? r.titleUk : r.titleEn}
             </div>
             <div className="record-card__country">
               <Flag iso2={r.country.iso2} className="record-card__flag" />
               <span className="record-card__name">{displayName(lang, r.country)}</span>
             </div>
             <div className="record-card__value">
-              {lang === "uk" ? r.valueUk : r.valueEn}
+              {lang === "ja" ? recordJa(r.valueEn) : lang === "uk" ? r.valueUk : r.valueEn}
             </div>
           </div>
         ))}
       </div>
     </div>
   );
+}
+
+function recordJa(value: string): string {
+ const known = (jaRecords as Record<string,string>)[value];
+ return known ?? value.replace("Peace Index:", "平和度指数：").replace("Median age:", "年齢中央値：").replace("children per family", "人（女性1人当たり）").replace("neighboring countries", "か国").replace("people/km²", "人/km²").replace("births/day", "人/日").replace("/ person", "/人").replace("people", "人").replace("yrs", "歳");
 }

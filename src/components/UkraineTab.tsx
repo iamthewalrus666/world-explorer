@@ -1,8 +1,9 @@
+import oblastsJa from "../data/oblasts_ja.json";
 import { useEffect, useMemo, useState } from "react";
 import regionsData from "../data/ukraine_regions.json";
 import { useLang } from "../lib/i18n";
 
-type Lang = "ua" | "en";
+type Lang = "ua" | "en" | "ja";
 
 interface UNode {
   id: number;
@@ -32,11 +33,13 @@ const REGIONS = regionsData as { w: number; h: number; regions: Region[] };
 
 const LEVEL_COLORS = ["#2c3e50", "#3498db", "#e74c3c", "#f39c12", "#27ae60"];
 const LEVEL_LABELS: Record<Lang, string[]> = {
+ ja: ["国", "州", "地区", "自治体", "集落"],
   en: ["Country", "Region", "District", "Hromada", "Settlement"],
   ua: ["Країна", "Область", "Район", "Громада", "Нас. пункт"],
 };
 
 const T = {
+ ja: {title:"ウクライナの集落",sub:"州・地区・自治体・集落を選択／人口：2001年国勢調査。集落名は原版のローマ字表記。",search:"集落名をローマ字で検索…",collapse:"すべて折りたたむ",loading:"読み込み中…",error:"データを読み込めませんでした。",pop:"人口（2001年）",count:"件数",found:"件",mapHint:"州を選ぶと集落を調べられます",back:"州の地図に戻る",fullTree:"🌳 すべての集落",toMap:"🗺️ 州の地図"},
   en: {
     title: "Populated places of Ukraine",
     sub: "Click a region → District → Hromada → Settlement · population, 2001 census",
@@ -93,7 +96,7 @@ const cache: Partial<Record<Lang, Prepared>> = {};
 
 export function UkraineTab() {
   const { lang: gLang } = useLang();
-  const lang: Lang = gLang === "uk" ? "ua" : "en";
+  const lang: Lang = gLang === "ja" ? "ja" : gLang === "uk" ? "ua" : "en";
   const [data, setData] = useState<Prepared | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
@@ -106,6 +109,8 @@ export function UkraineTab() {
   useEffect(() => {
     if (cache[lang]) {
       setData(cache[lang]!);
+      setLoading(false);
+      setError(false);
       return;
     }
     let cancelled = false;
@@ -134,9 +139,9 @@ export function UkraineTab() {
   }, [lang]);
 
   const t = T[lang];
-  const fmt = (n: number) => n.toLocaleString(lang === "ua" ? "uk-UA" : "en-US");
+  const fmt = (n: number) => n.toLocaleString(lang === "ja" ? "ja-JP" : lang === "ua" ? "uk-UA" : "en-US");
   const regionName = (r: Region) =>
-    lang === "ua" && data ? data.root.children?.[r.iu]?.name ?? r.name : r.name;
+    lang === "ja" ? ((oblastsJa as Record<string,{name:string}>)[r.id]?.name ?? r.name) : lang === "ua" && data ? data.root.children?.[r.iu]?.name ?? r.name : r.name;
 
   // the subtree to show: a selected region (drill-down), else the whole country
   const treeRoot = useMemo(() => {
@@ -267,7 +272,7 @@ export function UkraineTab() {
             className="uk__mapsvg"
             viewBox={`0 0 ${REGIONS.w} ${REGIONS.h}`}
             role="img"
-            aria-label="Map of Ukraine's regions"
+            aria-label={lang === "ja" ? "ウクライナの州の地図" : lang === "ua" ? "Карта областей України" : "Map of Ukraine regions"}
           >
             {REGIONS.regions.map((r) => (
               <path
@@ -276,7 +281,7 @@ export function UkraineTab() {
                 className="uk__region"
                 tabIndex={0}
                 role="button"
-                aria-label={r.name}
+                aria-label={regionName(r)}
                 onClick={() => setRegionId(r.id)}
                 onMouseEnter={() => setHoverId(r.id)}
                 onMouseLeave={() => setHoverId(null)}
@@ -287,7 +292,7 @@ export function UkraineTab() {
                   }
                 }}
               >
-                <title>{r.name}</title>
+                <title>{regionName(r)}</title>
               </path>
             ))}
           </svg>
@@ -327,7 +332,7 @@ export function UkraineTab() {
                         className="uk__toggle"
                         style={{ color, borderColor: color }}
                         onClick={() => toggle(n.id)}
-                        aria-label={isExp ? "collapse" : "expand"}
+                        aria-label={lang === "ja" ? (isExp ? "折りたたむ" : "展開") : lang === "ua" ? (isExp ? "Згорнути" : "Розгорнути") : (isExp ? "collapse" : "expand")}
                       >
                         {isExp ? "−" : "+"}
                       </button>

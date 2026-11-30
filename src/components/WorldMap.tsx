@@ -354,7 +354,7 @@ export function WorldMap({
 
   return (
     <div className="wmap">
-      <div className="wmap__zooms" role="group" aria-label="Zoom to continent">
+      <div className="wmap__zooms" role="group" aria-label={t("a11y.zoom")}>
         <button
           type="button"
           className={`wmap__zoom${active === "World" ? " wmap__zoom--on" : ""}`}
@@ -376,7 +376,7 @@ export function WorldMap({
       </div>
 
       {/* CHANGED: heatmap layer toggle buttons */}
-      <div className="wmap__heat-controls" role="group" aria-label="Data overlay">
+      <div className="wmap__heat-controls" role="group" aria-label={t("a11y.overlay")}>
         <button
           type="button"
           className={`wmap__heat-btn${heatLayer === null ? " wmap__heat-btn--on" : ""}`}
@@ -403,7 +403,7 @@ export function WorldMap({
           viewBox={vb.map((n) => Math.round(n * 10) / 10).join(" ")}
           preserveAspectRatio="xMidYMid meet"
           role="img"
-          aria-label="Clickable world map — drag to pan, scroll to zoom, click a country"
+          aria-label={t("a11y.map")}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={endPointer}

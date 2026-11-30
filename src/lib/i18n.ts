@@ -1,10 +1,22 @@
+import ja from "../data/ui_ja.json";
+import countriesJa from "../data/countries_ja.json";
 import { createContext, useContext } from "react";
 import type { Continent, Country } from "../types";
 
-export type Lang = "en" | "uk";
+export type Lang = "en" | "uk" | "ja";
 
 /** All UI strings. Keep `en` and `uk` in sync — keys are type-checked. */
 const en = {
+  "a11y.close": "Close",
+  "a11y.home": "Home",
+  "a11y.sections": "Sections",
+  "a11y.clear": "Clear search",
+  "a11y.language": "Display language",
+  "a11y.zoom": "Zoom to continent",
+  "a11y.overlay": "Data overlay",
+  "a11y.map": "Interactive world map",
+  "a11y.flag": "{x} flag",
+
   "tab.map": "Map",
   "tab.explore": "Explore",
   "tab.quiz": "Quiz",
@@ -157,6 +169,16 @@ const en = {
 };
 
 const uk: Record<keyof typeof en, string> = {
+  "a11y.close": "Закрити",
+  "a11y.home": "Головна",
+  "a11y.sections": "Розділи",
+  "a11y.clear": "Очистити пошук",
+  "a11y.language": "Мова інтерфейсу",
+  "a11y.zoom": "Наблизити континент",
+  "a11y.overlay": "Шар даних",
+  "a11y.map": "Інтерактивна карта світу",
+  "a11y.flag": "Прапор {x}",
+
   "tab.map": "Карта",
   "tab.explore": "Огляд",
   "tab.quiz": "Квіз",
@@ -309,7 +331,7 @@ const uk: Record<keyof typeof en, string> = {
 };
 
 export type StringKey = keyof typeof en;
-const STRINGS: Record<Lang, Record<StringKey, string>> = { en, uk };
+const STRINGS: Record<Lang, Record<StringKey, string>> = { en, uk, ja };
 
 export function translate(lang: Lang, key: StringKey, params?: Record<string, string | number>): string {
   let s = STRINGS[lang][key] ?? STRINGS.en[key] ?? key;
@@ -322,26 +344,24 @@ export function continentLabel(lang: Lang, c: Continent): string {
 }
 
 /** Country name / capital in the current language (data: Phase 2). */
-export const displayName = (lang: Lang, c: Country): string => (lang === "uk" ? c.nameUk : c.name);
+export const displayName = (lang: Lang, c: Country): string => (lang === "ja" ? japaneseCountry(c).name : lang === "uk" ? c.nameUk : c.name);
 export const displayCapital = (lang: Lang, c: Country): string =>
-  lang === "uk" ? c.capitalUk : c.capital;
+  lang === "ja" ? japaneseCountry(c).capital : lang === "uk" ? c.capitalUk : c.capital;
 
-export const localeOf = (lang: Lang) => (lang === "uk" ? "uk-UA" : "en-US");
+export const localeOf = (lang: Lang) => (lang === "ja" ? "ja-JP" : lang === "uk" ? "uk-UA" : "en-US");
 
 export function detectLang(): Lang {
   try {
     const saved = localStorage.getItem("lang");
-    if (saved === "en" || saved === "uk") return saved;
+    if (saved === "en" || saved === "uk" || saved === "ja") return saved;
   } catch {
     /* ignore */
   }
-  return typeof navigator !== "undefined" && navigator.language?.toLowerCase().startsWith("uk")
-    ? "uk"
-    : "en";
+  return "ja";
 }
 
 export const LangContext = createContext<{ lang: Lang; setLang: (l: Lang) => void }>({
-  lang: "en",
+  lang: "ja",
   setLang: () => {},
 });
 
@@ -354,3 +374,5 @@ export function useT() {
   const { lang } = useContext(LangContext);
   return (key: StringKey, params?: Record<string, string | number>) => translate(lang, key, params);
 }
+
+export const japaneseCountry = (c: Country) => (countriesJa as Record<string, {name: string; capital: string; facts: string[]; animal: string | null; plant: string | null; dish: string | null}>)[c.iso2];

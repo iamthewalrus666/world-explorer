@@ -1,3 +1,4 @@
+import { japaneseCountry } from "../lib/i18n";
 import { useEffect } from "react"; // CHANGED
 import type { Country } from "../types";
 import { continentMeta } from "../lib/continents";
@@ -77,16 +78,16 @@ export function CountryDetail({
   const peaceStr = pk ? `${peaceValue(country.peaceIndex)} · ${t(PEACE_KEY[pk])}` : "—";
 
   // CHANGED: Phase 3 — show UA facts when language is Ukrainian, fall back to EN if missing
-  const facts = lang === "uk" && country.factsUk.length > 0 ? country.factsUk : country.knownFor;
+  const facts = lang === "ja" ? japaneseCountry(country).facts : lang === "uk" && country.factsUk.length > 0 ? country.factsUk : country.knownFor;
 
   // CHANGED: pick localised symbol strings or fall back to EN
-  const animalStr = (lang === "uk" ? country.animalUk : country.animal) ?? country.animal ?? null;
-  const plantStr  = (lang === "uk" ? country.plantUk  : country.plant)  ?? country.plant  ?? null;
-  const dishStr   = (lang === "uk" ? country.dishUk   : country.dish)   ?? country.dish   ?? null;
+  const animalStr = (lang === "ja" ? japaneseCountry(country).animal : lang === "uk" ? country.animalUk : country.animal) ?? country.animal ?? null;
+  const plantStr  = (lang === "ja" ? japaneseCountry(country).plant : lang === "uk" ? country.plantUk : country.plant)  ?? country.plant  ?? null;
+  const dishStr   = (lang === "ja" ? japaneseCountry(country).dish : lang === "uk" ? country.dishUk : country.dish)   ?? country.dish   ?? null;
 
   return (
     <aside className="detail">
-      <button type="button" className="detail__close" onClick={onClose} aria-label="Close">
+      <button type="button" className="detail__close" onClick={onClose} aria-label={t("a11y.close")}>
         ✕
       </button>
 
@@ -96,7 +97,7 @@ export function CountryDetail({
           <h2 className="detail__name">{displayName(lang, country)}</h2>
           <p className="detail__sub">
             <span className="detail__continent-dot" style={{ background: meta.color }} />
-            {continentLabel(lang, country.continent)} · {country.subregion}
+            {continentLabel(lang, country.continent)} · {lang === "ja" ? subregionsJa[country.subregion] ?? country.subregion : country.subregion}
           </p>
           <p className="detail__capital">
             <span aria-hidden>🏛️</span> {t("detail.capital")}: <b>{displayCapital(lang, country)}</b>
@@ -229,3 +230,5 @@ export function CountryDetail({
     </aside>
   );
 }
+
+const subregionsJa: Record<string,string> = {"Northern Africa": "北アフリカ", "Middle Africa": "中部アフリカ", "Western Africa": "西アフリカ", "Eastern Africa": "東アフリカ", "Southern Africa": "南部アフリカ", "Western Asia": "西アジア", "Southern Asia": "南アジア", "Eastern Asia": "東アジア", "South-Eastern Asia": "東南アジア", "South-Eastern Asi": "東南アジア", "Central Asia": "中央アジア", "Southern Europe": "南ヨーロッパ", "Eastern Europe": "東ヨーロッパ", "Western Europe": "西ヨーロッパ", "Northern Europe": "北ヨーロッパ", "Caribbean": "カリブ海地域", "Central America": "中央アメリカ", "Northern America": "北アメリカ", "South America": "南アメリカ", "Australia and New Zealand": "オーストラリア・ニュージーランド", "Melanesia": "メラネシア", "Micronesia": "ミクロネシア", "Polynesia": "ポリネシア"};

@@ -1,3 +1,4 @@
+import oblastsJa from "../data/oblasts_ja.json";
 import { useState, useMemo } from "react";
 import regionsData from "../data/ukraine_regions.json";
 import { OBLASTS, OBLASTS_MAP, type Oblast } from "../data/oblasts";
@@ -17,6 +18,7 @@ const QUIZ_MODES = ["map", "capital", "facts"] as const;
 type UaMode = (typeof QUIZ_MODES)[number];
 
 const T = {
+  ja: {"title": "ウクライナクイズ 🇺🇦", "pickMode": "ゲームを選択", "mode.map": "州を探そう", "mode.map.b": "名前を読んで地図から選ぼう", "mode.capital": "州都を当てよう", "mode.capital.b": "州を見て行政中心地を選ぼう", "mode.facts": "知っているかな？", "mode.facts.b": "特色を読んで州を当てよう", "start": "始める", "score": "得点：{s}", "progress": "第{i}問 / 全{n}問", "hint": "答えを選んでください", "next": "次へ", "results": "結果を見る", "playAgain": "もう一度挑戦", "changeGame": "ゲームを変更", "mapHintTarget": "地図上の{x}を選んでください", "mapHintGeneral": "対応する州を選んでください", "askCapital": "{x}の行政中心地はどこ？", "askFact": "この説明はどの州？", "correct": "正解！ 🎉", "wrong": "惜しい！ 正解は{x}です", "perfect": "全問正解！ 🏆", "great": "よくできました！ 🎉", "nice": "いい挑戦でした！ 👍", "keep": "繰り返し練習しよう！ 💪"},
   en: {
     title: "Ukraine Quiz 🇺🇦",
     pickMode: "Choose a game",
@@ -75,7 +77,7 @@ const T = {
   },
 } as const;
 
-type TLang = "en" | "uk";
+type TLang = "en" | "uk" | "ja";
 
 function tr(lang: TLang, key: keyof (typeof T)["en"], params?: Record<string, string>): string {
   let s: string = T[lang][key];
@@ -102,9 +104,9 @@ function sampleUniq(pool: string[], exclude: string, n: number): string[] {
   return out;
 }
 
-const obName = (lang: TLang, o: Oblast) => (lang === "uk" ? o.nameUk : o.name);
-const obCapital = (lang: TLang, o: Oblast) => (lang === "uk" ? o.capitalUk : o.capital);
-const obFact = (lang: TLang, o: Oblast) => (lang === "uk" ? o.knownForUk : o.knownFor);
+const obName = (lang: TLang, o: Oblast) => (lang === "ja" ? (oblastsJa as Record<string, {name:string;capital:string;knownFor:string}>)[o.id].name : lang === "uk" ? o.nameUk : o.name);
+const obCapital = (lang: TLang, o: Oblast) => (lang === "ja" ? (oblastsJa as Record<string, {name:string;capital:string;knownFor:string}>)[o.id].capital : lang === "uk" ? o.capitalUk : o.capital);
+const obFact = (lang: TLang, o: Oblast) => (lang === "ja" ? (oblastsJa as Record<string, {name:string;capital:string;knownFor:string}>)[o.id].knownFor : lang === "uk" ? o.knownForUk : o.knownFor);
 
 const cheerKey = (pct: number): keyof (typeof T)["en"] =>
   pct === 100 ? "perfect" : pct >= 70 ? "great" : pct >= 40 ? "nice" : "keep";
@@ -169,7 +171,7 @@ function MapGame({ onExit, lang }: { onExit: () => void; lang: TLang }) {
           className="ua-mapsvg"
           viewBox={`0 0 ${REGIONS.w} ${REGIONS.h}`}
           role="img"
-          aria-label="Map of Ukraine oblasts"
+          aria-label={lang === "ja" ? "ウクライナの州の地図" : lang === "uk" ? "Карта областей України" : "Map of Ukraine oblasts"}
         >
           {REGIONS.regions.map((r) => {
             const obl = OBLASTS_MAP.find((o) => o.id === r.id);
@@ -186,7 +188,7 @@ function MapGame({ onExit, lang }: { onExit: () => void; lang: TLang }) {
                 className="ua-region"
                 style={{ fill }}
                 role="button"
-                aria-label={r.name}
+                aria-label={obName(lang, obl)}
                 tabIndex={0}
                 onClick={() => handleClick(r.id)}
                 onMouseEnter={() => setHoverId(r.id)}

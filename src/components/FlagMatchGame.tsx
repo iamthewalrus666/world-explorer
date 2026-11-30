@@ -176,7 +176,7 @@ export function FlagMatchGame({
                 className={`match-flag match-flag--${st}`}
                 onClick={() => handleFlagClick(c.iso2)}
                 disabled={st === "correct"}
-                aria-label={`Flag of ${c.name}`}
+                aria-label={t("a11y.flag", {x: displayName(lang, c)})}
               >
                 <Flag iso2={c.iso2} className="match-flag__img" />
               </button>

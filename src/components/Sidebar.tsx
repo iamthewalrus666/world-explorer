@@ -18,7 +18,7 @@ export function Sidebar({
   const t = useT();
   const { lang } = useLang();
   return (
-    <nav className="sidebar" aria-label="Continents">
+    <nav className="sidebar" aria-label={t("sidebar.continents")}>
       <h2 className="sidebar__title">{t("sidebar.continents")}</h2>
 
       <button
