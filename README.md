@@ -1,12 +1,13 @@
 # World Explorer 日本語版
 
-[Endorrfin/world-explorer](https://github.com/Endorrfin/world-explorer) の日本語対応forkです。初回表示は日本語で、英語・ウクライナ語への切り替えもできます。
+[Endorrfin/world-explorer](https://github.com/Endorrfin/world-explorer) の日本語対応forkです。共通テスト地理の学習向けに、日本語専用に整理しました（旧：英語・ウクライナ語切り替え）。
 
 - 世界195か国の国名・首都名・630件の特色、動物・植物・料理を日本語化。
 - 地図、検索、統計、世界の記録、クイズ、説明画面を日本語化。
-- 日本語・英語・ウクライナ語の国名と首都名で検索できます。
+- 日本語と英語の国名・首都名で検索できます。
 - ウクライナ25地域の地図とクイズにも対応。集落ツリーの地名は原版のローマ字表記を使用します。
-- 言語を切り替えると、進行中のクイズは設定画面に戻ります。
+
+- 公開サイト：https://iamthewalrus666.github.io/world-explorer/
 
 数値データは原版のままです。統計局「世界の統計2026」のPDFは、この変更には取り込んでいません。
 
