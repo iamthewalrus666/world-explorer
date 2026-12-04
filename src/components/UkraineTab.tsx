@@ -1,7 +1,6 @@
 import oblastsJa from "../data/oblasts_ja.json";
 import { useEffect, useMemo, useState } from "react";
 import regionsData from "../data/ukraine_regions.json";
-import { useLang } from "../lib/i18n";
 
 type Lang = "ua" | "en" | "ja";
 
@@ -95,8 +94,7 @@ function prepare(raw: RawNode): Prepared {
 const cache: Partial<Record<Lang, Prepared>> = {};
 
 export function UkraineTab() {
-  const { lang: gLang } = useLang();
-  const lang: Lang = gLang === "ja" ? "ja" : gLang === "uk" ? "ua" : "en";
+  const lang: Lang = "ja"; // 日本語専用（集落ツリーのデータは英語版を使用し、州名は日本語で表示）
   const [data, setData] = useState<Prepared | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
@@ -117,7 +115,7 @@ export function UkraineTab() {
     setLoading(true);
     setError(false);
     setData(null);
-    const file = lang === "ua" ? "ukraine_ua.json" : "ukraine_eng.json";
+    const file = "ukraine_eng.json";
     fetch(import.meta.env.BASE_URL + file)
       .then((r) => r.json())
       .then((raw: RawNode) => {
@@ -139,9 +137,9 @@ export function UkraineTab() {
   }, [lang]);
 
   const t = T[lang];
-  const fmt = (n: number) => n.toLocaleString(lang === "ja" ? "ja-JP" : lang === "ua" ? "uk-UA" : "en-US");
+  const fmt = (n: number) => n.toLocaleString("ja-JP");
   const regionName = (r: Region) =>
-    lang === "ja" ? ((oblastsJa as Record<string,{name:string}>)[r.id]?.name ?? r.name) : lang === "ua" && data ? data.root.children?.[r.iu]?.name ?? r.name : r.name;
+    (oblastsJa as Record<string, { name: string }>)[r.id]?.name ?? r.name;
 
   // the subtree to show: a selected region (drill-down), else the whole country
   const treeRoot = useMemo(() => {
@@ -150,7 +148,7 @@ export function UkraineTab() {
     if (!regionId) return data.root;
     const r = REGIONS.regions.find((x) => x.id === regionId);
     if (!r) return data.root;
-    const idx = lang === "ua" ? r.iu : r.ie;
+    const idx = r.ie;
     return data.root.children?.[idx] ?? data.root;
   }, [data, mode, regionId, lang]);
 

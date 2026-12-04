@@ -201,9 +201,7 @@ export function SortGame({
         )}
         {phase === "placing" && clicked.length < 4 && (
           <span className="quiz__hint">
-            {lang === "ja" ? `選択済み：${clicked.length} / 4` : lang === "uk"
-              ? `Обрано: ${clicked.length} / 4`
-              : `Selected: ${clicked.length} / 4`}
+            {`選択済み：${clicked.length} / 4`}
           </span>
         )}
       </div>

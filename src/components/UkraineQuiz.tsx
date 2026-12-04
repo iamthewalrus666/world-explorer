@@ -2,7 +2,6 @@ import oblastsJa from "../data/oblasts_ja.json";
 import { useState, useMemo } from "react";
 import regionsData from "../data/ukraine_regions.json";
 import { OBLASTS, OBLASTS_MAP, type Oblast } from "../data/oblasts";
-import { useLang } from "../lib/i18n";
 
 interface Region {
   id: string;
@@ -287,8 +286,7 @@ function McqGame({ questions, onExit, lang }: { questions: McqQ[]; onExit: () =>
 /* Top-level: setup + routing                                          */
 /* ------------------------------------------------------------------ */
 export function UkraineQuiz({ onExit }: { onExit: () => void }) {
-  const { lang: gLang } = useLang();
-  const lang: TLang = gLang === "uk" ? "uk" : "en";
+  const lang: TLang = "ja"; // 日本語専用
 
   const [selected, setSelected] = useState<UaMode>("map");
   const [active, setActive] = useState<UaMode | null>(null);

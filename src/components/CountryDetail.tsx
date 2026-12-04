@@ -77,13 +77,12 @@ export function CountryDetail({
   const pk = peaceBandKey(country.peaceIndex);
   const peaceStr = pk ? `${peaceValue(country.peaceIndex)} · ${t(PEACE_KEY[pk])}` : "—";
 
-  // CHANGED: Phase 3 — show UA facts when language is Ukrainian, fall back to EN if missing
-  const facts = lang === "ja" ? japaneseCountry(country).facts : lang === "uk" && country.factsUk.length > 0 ? country.factsUk : country.knownFor;
-
-  // CHANGED: pick localised symbol strings or fall back to EN
-  const animalStr = (lang === "ja" ? japaneseCountry(country).animal : lang === "uk" ? country.animalUk : country.animal) ?? country.animal ?? null;
-  const plantStr  = (lang === "ja" ? japaneseCountry(country).plant : lang === "uk" ? country.plantUk : country.plant)  ?? country.plant  ?? null;
-  const dishStr   = (lang === "ja" ? japaneseCountry(country).dish : lang === "uk" ? country.dishUk : country.dish)   ?? country.dish   ?? null;
+  // 日本語専用：日本語データを直接読む
+  const jaData = japaneseCountry(country);
+  const facts = jaData?.facts ?? country.knownFor;
+  const animalStr = jaData?.animal ?? country.animal ?? null;
+  const plantStr = jaData?.plant ?? country.plant ?? null;
+  const dishStr = jaData?.dish ?? country.dish ?? null;
 
   return (
     <aside className="detail">
@@ -97,7 +96,7 @@ export function CountryDetail({
           <h2 className="detail__name">{displayName(lang, country)}</h2>
           <p className="detail__sub">
             <span className="detail__continent-dot" style={{ background: meta.color }} />
-            {continentLabel(lang, country.continent)} · {lang === "ja" ? subregionsJa[country.subregion] ?? country.subregion : country.subregion}
+            {continentLabel(lang, country.continent)} · {subregionsJa[country.subregion] ?? country.subregion}
           </p>
           <p className="detail__capital">
             <span aria-hidden>🏛️</span> {t("detail.capital")}: <b>{displayCapital(lang, country)}</b>

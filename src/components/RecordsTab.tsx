@@ -321,27 +321,23 @@ export function RecordsTab({ countries }: { countries: Country[] }) {
 
   return (
     <div className="records">
-      <h1 className="records__title">
-        {lang === "ja" ? "🏆 世界の記録" : lang === "uk" ? "🏆 Рекорди світу" : "🏆 World Records"}
-      </h1>
+      <h1 className="records__title">🏆 世界の記録</h1>
       <p className="records__lead">
-        {lang === "ja" ? "面積・人口・経済・自然から195か国を比べよう。記録は原版の掲載データに基づきます。" : lang === "uk"
-          ? "Найбільше, найменше, найбагатше, наймирніше — 195 країн у цифрах."
-          : "Biggest, smallest, richest, most peaceful — 195 countries by the numbers."}
+        面積・人口・経済・自然から195か国を比べよう。記録は原版の掲載データに基づきます。
       </p>
       <div className="records__grid">
         {all.map((r, i) => (
           <div key={i} className="record-card">
             <div className="record-card__emoji" aria-hidden>{r.emoji}</div>
             <div className="record-card__title">
-              {lang === "ja" ? recordJa(r.titleEn) : lang === "uk" ? r.titleUk : r.titleEn}
+              {recordJa(r.titleEn)}
             </div>
             <div className="record-card__country">
               <Flag iso2={r.country.iso2} className="record-card__flag" />
               <span className="record-card__name">{displayName(lang, r.country)}</span>
             </div>
             <div className="record-card__value">
-              {lang === "ja" ? recordJa(r.valueEn) : lang === "uk" ? r.valueUk : r.valueEn}
+              {recordJa(r.valueEn)}
             </div>
           </div>
         ))}
