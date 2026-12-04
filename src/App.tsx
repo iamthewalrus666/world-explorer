@@ -5,14 +5,11 @@ import { CONTINENT_ORDER } from "./lib/continents";
 import {
   LangContext,
   continentLabel,
-  detectLang,
   displayCapital,
   displayName,
-  localeOf,
   translate,
   type Lang,
 } from "./lib/i18n";
-import { setLocale } from "./lib/format";
 import { Sidebar, type ContinentFilter } from "./components/Sidebar";
 import { CountryCard } from "./components/CountryCard";
 import { CountryDetail } from "./components/CountryDetail";
@@ -68,17 +65,11 @@ export default function App() {
   const [selectedIso, setSelectedIso] = useState<string | null>(initial.iso);
   const [query, setQuery] = useState("");
   const [searchFocused, setSearchFocused] = useState(false); // CHANGED: for dropdown
-  const [lang, setLang] = useState<Lang>(detectLang());
+  const lang: Lang = "ja"; // 日本語専用
 
-  setLocale(localeOf(lang)); // keep number formatting in sync (idempotent)
   useEffect(() => {
-    document.documentElement.lang = lang;
-    try {
-      localStorage.setItem("lang", lang);
-    } catch {
-      /* ignore */
-    }
-  }, [lang]);
+    document.documentElement.lang = "ja";
+  }, []);
 
   const t = (k: Parameters<typeof translate>[1], p?: Record<string, string | number>) =>
     translate(lang, k, p);
@@ -99,8 +90,7 @@ export default function App() {
       return (
         c.name.toLowerCase().includes(q) ||
         c.capital.toLowerCase().includes(q) ||
-        c.nameUk.toLowerCase().includes(q) ||
-        c.capitalUk.toLowerCase().includes(q) || displayName("ja", c).toLowerCase().includes(q) || displayCapital("ja", c).toLowerCase().includes(q)
+        displayName("ja", c).toLowerCase().includes(q) || displayCapital("ja", c).toLowerCase().includes(q)
       );
     });
   }, [continent, query, lang]);
@@ -118,8 +108,7 @@ export default function App() {
       (c) =>
         c.name.toLowerCase().includes(q) ||
         c.capital.toLowerCase().includes(q) ||
-        c.nameUk.toLowerCase().includes(q) ||
-        c.capitalUk.toLowerCase().includes(q) || displayName("ja", c).toLowerCase().includes(q) || displayCapital("ja", c).toLowerCase().includes(q)
+        displayName("ja", c).toLowerCase().includes(q) || displayCapital("ja", c).toLowerCase().includes(q)
     ).slice(0, 8);
   }, [query, lang]);
 
@@ -145,7 +134,7 @@ export default function App() {
   }, []);
 
   return (
-    <LangContext.Provider value={{ lang, setLang }}>
+    <LangContext.Provider value={{ lang, setLang: () => {} }}>
       <div className="app">
         <header className="topbar">
           {/* CHANGED: brand click → home/map */}
@@ -246,23 +235,6 @@ export default function App() {
             </div>
           )}
 
-          <div className="langtoggle" role="group" aria-label={t("a11y.language")}>
-<button type="button" className={`langbtn${lang === "ja" ? " langbtn--on" : ""}`} onClick={() => setLang("ja")}>日本語</button>
-            <button
-              type="button"
-              className={`langbtn${lang === "en" ? " langbtn--on" : ""}`}
-              onClick={() => setLang("en")}
-            >
-              EN
-            </button>
-            <button
-              type="button"
-              className={`langbtn${lang === "uk" ? " langbtn--on" : ""}`}
-              onClick={() => setLang("uk")}
-            >
-              UA
-            </button>
-          </div>
         </header>
 
         {tab === "map" && (

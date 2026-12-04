@@ -1,9 +1,9 @@
-/** Formatting helpers. All tolerate null. Locale is set by the app (en-US / uk-UA). */
+/** Formatting helpers. All tolerate null. 日本語専用のためロケールは ja-JP 固定。 */
 
 const DASH = "—";
-let LOCALE = "en-US";
-export function setLocale(l: string) {
-  LOCALE = l;
+const LOCALE = "ja-JP";
+export function setLocale(_l: string) {
+  // 日本語専用のため固定（呼び出し側との互換のため残す）
 }
 
 export function int(n: number | null | undefined): string {
@@ -11,15 +11,10 @@ export function int(n: number | null | undefined): string {
   return n.toLocaleString(LOCALE);
 }
 
-/** Compact USD: $1.46T, $3.05T, $812B, $24.5M. */
+/** Compact USD（日本語表記）: 1.46兆米ドル など。 */
 export function usd(n: number | null | undefined): string {
   if (n == null) return DASH;
-  if (LOCALE === "ja-JP") return new Intl.NumberFormat("ja-JP", {notation:"compact", maximumFractionDigits:2}).format(n) + "米ドル";
-  const abs = Math.abs(n);
-  if (abs >= 1e12) return `$${(n / 1e12).toFixed(2)}T`;
-  if (abs >= 1e9) return `$${(n / 1e9).toFixed(1)}B`;
-  if (abs >= 1e6) return `$${(n / 1e6).toFixed(1)}M`;
-  return `$${n.toLocaleString(LOCALE)}`;
+  return new Intl.NumberFormat(LOCALE, { notation: "compact", maximumFractionDigits: 2 }).format(n) + "米ドル";
 }
 
 /** Plain USD with separators: $45,934. */
