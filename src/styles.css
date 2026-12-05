@@ -2103,4 +2103,131 @@ body {
   margin-top: 6px;
   font-size: 0.74rem;
   color: #64748b;
+}/* ===== 海流・緯線レイヤー＆タップ解説パネル ===== */
+.wmap__hit {
+  cursor: pointer;
+}
+
+.wmap__current-label {
+  font-weight: 700;
+  cursor: pointer;
+  paint-order: stroke;
+  stroke: #ffffff;
+  stroke-width: 2.5px;
+  stroke-linejoin: round;
+  user-select: none;
+}
+
+.wmap__current-label--warm {
+  fill: #b91c1c;
+}
+
+.wmap__current-label--cold {
+  fill: #1d4ed8;
+}
+
+.wmap__current-label--sel {
+  text-decoration: underline;
+}
+
+.wmap__lat-label {
+  fill: #475569;
+  font-weight: 600;
+  cursor: pointer;
+  paint-order: stroke;
+  stroke: #ffffff;
+  stroke-width: 2px;
+  user-select: none;
+}
+
+.wmap__lat-label--sel {
+  fill: #0f172a;
+  font-weight: 700;
+}
+
+.wmap__overlay-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  justify-content: center;
+  font-size: 0.78rem;
+  color: #475569;
+  padding: 4px 8px;
+}
+
+.wmap__info-card {
+  margin: 6px 10px 4px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+}
+
+.wmap__info-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.wmap__info-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.9rem;
+  color: #0f172a;
+}
+
+.wmap__info-sub {
+  font-size: 0.78rem;
+  color: #64748b;
+}
+
+.wmap__info-badge {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.wmap__info-badge--warm {
+  background: #dc2626;
+}
+
+.wmap__info-badge--cold {
+  background: #2563eb;
+}
+
+.wmap__info-badge--lat {
+  background: #475569;
+}
+
+.wmap__info-close {
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  background: #f8fafc;
+  color: #475569;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.wmap__info-body {
+  margin: 4px 0;
+  font-size: 0.84rem;
+  line-height: 1.5;
+  color: #1e293b;
+}
+
+.wmap__info-source {
+  margin: 0;
+  font-size: 0.74rem;
+  color: #64748b;
 }

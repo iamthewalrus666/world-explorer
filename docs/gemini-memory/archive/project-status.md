@@ -23,3 +23,9 @@
 - ユーザー: 「海流と気候区分が全然できていない。どうすればいいか考えて」
 - Gemini が自己批判と再設計案を提示（archive/phase3-redo-plan.md）。実施順: ①海流＋緯線 → ②気候ポリゴン。
 - 同日、ユーザーの指示でこの長期記憶を設置。
+
+## 2026-12-05 フェーズ3 やり直し①（海流＋緯線）
+- Muse が CORE.md をチャットへ貼り付け（ファイル添付は Gemini 側に届かなかったため、テキスト貼付が確実）し、運用ルールを伝達。Gemini が受領確認と厳守ルール照合を実施。
+- Gemini 交付（完全版3点）: scripts/build_climate_ocean.mjs（海流20本を Catmull-Rom→3次ベジェ変換、緯線7本も生成）、src/components/WorldMap.tsx（完全置換: 海流・緯線レイヤー、透明ヒットエリア＋下部タップ解説パネル、旧気候ピンは削除）、src/styles.css（末尾追記分）。
+- Muse 実装: npm run climate で再生成（20 currents / 7 latitudes）、ビルド検証通過。交付コードに1か所欠落（useRef のジェネリクスが消失）があったため現行ファイルから復元した（rules-log 参照）。
+- ブランチ feat/ocean-currents-latitudes にコミット予定、ユーザーのマージ承認待ち。

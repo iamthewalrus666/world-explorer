@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import mapData from "../data/worldmap.json";
-import climateOcean from "../data/climate_ocean.json"; // Phase 3: 海流・気候区分レイヤー
+import climateOceanData from "../data/climate_ocean.json";
 import type { Continent, Country } from "../types";
 import { CONTINENTS, continentMeta } from "../lib/continents";
-import { continentLabel, displayName, useLang, useT, type StringKey } from "../lib/i18n"; // CHANGED: StringKey
+import { continentLabel, displayName, useLang, useT, type StringKey } from "../lib/i18n";
 
 interface MapData {
   w: number;
@@ -14,14 +14,46 @@ interface MapData {
   cen: Record<string, number[]>;
   small: string[];
 }
+
+interface OceanCurrent {
+  id: string;
+  name: string;
+  shortName: string;
+  type: "warm" | "cold";
+  gyre: string;
+  examPoint: string;
+  source: string;
+  d: string;
+  labelPos: [number, number];
+}
+
+interface LatitudeLine {
+  id: string;
+  lat: number;
+  name: string;
+  shortName: string;
+  style: "solid" | "dashed" | "dotted";
+  belt: string;
+  examPoint: string;
+  source: string;
+  d: string;
+  labelPos: [number, number];
+}
+
+interface ClimateOceanData {
+  currents: OceanCurrent[];
+  latitudes: LatitudeLine[];
+}
+
 const MAP = mapData as MapData;
+const CLIMATE_OCEAN = climateOceanData as ClimateOceanData;
 
 type Zoom = Continent | "World";
 type Box = [number, number, number, number];
 
 const WORLD: Box = [0, 0, MAP.w, MAP.h];
-const MINW = 90; // most zoomed-in (smallest viewBox width)
-const MAXW = MAP.w; // world view
+const MINW = 90;
+const MAXW = MAP.w;
 
 function continentBox(z: Zoom): Box {
   if (z === "World") return WORLD;
@@ -42,7 +74,8 @@ function clampPos(b: Box): Box {
   return [x, y, w, h];
 }
 
-const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+const easeInOut = (t: number) =>
+  t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 
 const FB: Record<string, { fill: string; stroke: string }> = {
   correct: { fill: "#2f9e69", stroke: "#1e7a4f" },
@@ -50,7 +83,6 @@ const FB: Record<string, { fill: string; stroke: string }> = {
 };
 const EMPTY_FEEDBACK: Record<string, "correct" | "wrong"> = {};
 
-// CHANGED: heatmap layer support
 type HeatLayerId = "population" | "gdp" | "area" | "births";
 type HeatLayer = HeatLayerId | null;
 const HEAT_LAYERS: HeatLayerId[] = ["population", "gdp", "area", "births"];
@@ -69,10 +101,15 @@ const HEAT_CONFIGS: Record<HeatLayerId, HeatConfig> = {
 };
 
 function heatColor(t: number, hue: number): string {
-  const l = Math.round(85 - 60 * t); // 85% (light) → 25% (dark)
-  const s = Math.round(30 + 60 * t); // 30% → 90%
+  const l = Math.round(85 - 60 * t);
+  const s = Math.round(30 + 60 * t);
   return `hsl(${hue},${s}%,${l}%)`;
 }
+
+type OverlaySelection =
+  | { kind: "current"; item: OceanCurrent }
+  | { kind: "latitude"; item: LatitudeLine }
+  | null;
 
 export function WorldMap({
   countries,
@@ -94,16 +131,17 @@ export function WorldMap({
   const byIso = useMemo(() => new Map(countries.map((c) => [c.iso2, c])), [countries]);
   const t = useT();
   const { lang } = useLang();
-  const [heatLayer, setHeatLayer] = useState<HeatLayer>(null); // CHANGED: heatmap state
-  const [showCurrents, setShowCurrents] = useState(false); // Phase 3
-  const [showClimate, setShowClimate] = useState(false); // Phase 3
+  const [heatLayer, setHeatLayer] = useState<HeatLayer>(null);
+  const [showCurrents, setShowCurrents] = useState(false);
+  const [showLatitudes, setShowLatitudes] = useState(false);
+  const [overlaySelection, setOverlaySelection] = useState<OverlaySelection>(null);
 
   const neighborSet = useMemo(() => {
     if (!showNeighbors || !selectedIso) return new Set<string>();
     return new Set(byIso.get(selectedIso)?.neighbors ?? []);
   }, [showNeighbors, selectedIso, byIso]);
 
-  const [active, setActive] = useState<Zoom | null>(initialZoom); // highlighted button, or null when freely navigated
+  const [active, setActive] = useState<Zoom | null>(initialZoom);
   const [vb, setVb] = useState<Box>(WORLD);
   const vbRef = useRef<Box>(vb);
   vbRef.current = vb;
@@ -121,7 +159,6 @@ export function WorldMap({
     if (raf.current) cancelAnimationFrame(raf.current);
   };
 
-  // animated fly-to a target box (continent buttons, Locate, deep links)
   const flyTo = useCallback((target: Box, activeName: Zoom | null) => {
     stopAnim();
     setActive(activeName);
@@ -129,27 +166,25 @@ export function WorldMap({
     const t0 = performance.now();
     const dur = 550;
     const step = (now: number) => {
-      const t = Math.min(1, (now - t0) / dur);
-      const e = easeInOut(t);
+      const p = Math.min(1, (now - t0) / dur);
+      const e = easeInOut(p);
       setVb([
         start[0] + (target[0] - start[0]) * e,
         start[1] + (target[1] - start[1]) * e,
         start[2] + (target[2] - start[2]) * e,
         start[3] + (target[3] - start[3]) * e,
       ]);
-      if (t < 1) raf.current = requestAnimationFrame(step);
+      if (p < 1) raf.current = requestAnimationFrame(step);
     };
     raf.current = requestAnimationFrame(step);
   }, []);
 
-  // screen → user (viewBox) coordinates, honouring preserveAspectRatio
   const userPoint = useCallback((clientX: number, clientY: number): [number, number] => {
     const ctm = svgRef.current?.getScreenCTM();
     if (!ctm) return [0, 0];
     return [(clientX - ctm.e) / ctm.a, (clientY - ctm.f) / ctm.d];
   }, []);
 
-  // zoom by a factor around a user-space point (wheel / pinch / double-click)
   const zoomAt = useCallback((factor: number, ux: number, uy: number) => {
     stopAnim();
     setActive(null);
@@ -164,7 +199,6 @@ export function WorldMap({
     });
   }, []);
 
-  // fly to the selected country's continent on open (Locate / deep link)
   useEffect(() => {
     if (selectedIso) {
       const c = byIso.get(selectedIso);
@@ -176,7 +210,6 @@ export function WorldMap({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // later: if a freshly selected country is off-screen, fly to its continent
   useEffect(() => {
     if (!mounted.current || !selectedIso) return;
     const c = byIso.get(selectedIso);
@@ -188,7 +221,6 @@ export function WorldMap({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedIso]);
 
-  // wheel zoom needs a non-passive listener to preventDefault page scroll
   useEffect(() => {
     const svg = svgRef.current;
     if (!svg) return;
@@ -201,9 +233,20 @@ export function WorldMap({
     return () => svg.removeEventListener("wheel", onWheel);
   }, [userPoint, zoomAt]);
 
+  // レイヤーをオフにしたら該当の選択解説も閉じる
+  useEffect(() => {
+    if (!showCurrents && overlaySelection?.kind === "current") {
+      setOverlaySelection(null);
+    }
+  }, [showCurrents, overlaySelection]);
+
+  useEffect(() => {
+    if (!showLatitudes && overlaySelection?.kind === "latitude") {
+      setOverlaySelection(null);
+    }
+  }, [showLatitudes, overlaySelection]);
+
   const onPointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
-    // NOTE: do NOT capture the pointer here, or a plain click on a country path
-    // never fires. Capture only starts once an actual drag begins (see move).
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pointers.current.size === 1) {
       downPos.current = { x: e.clientX, y: e.clientY };
@@ -227,7 +270,7 @@ export function WorldMap({
       if (!dragged.current) {
         const d0 = downPos.current;
         const moved = d0 ? Math.hypot(e.clientX - d0.x, e.clientY - d0.y) : 0;
-        if (moved < 4) return; // still a click, not a drag
+        if (moved < 4) return;
         dragged.current = true;
         stopAnim();
         setActive(null);
@@ -268,7 +311,6 @@ export function WorldMap({
     zoomAt(0.55, ux, uy);
   };
 
-  // CHANGED: heatmap metadata — min/max per layer
   const heatMeta = useMemo(() => {
     if (!heatLayer) return null;
     const cfg = HEAT_CONFIGS[heatLayer];
@@ -292,7 +334,6 @@ export function WorldMap({
         const sel = iso === selectedIso;
         const fb = feedback[iso];
 
-        // CHANGED: heatmap fill logic
         let fill: string;
         let fillOpacity: number;
         if (fb) {
@@ -308,9 +349,15 @@ export function WorldMap({
             if (heatMeta.cfg.log) {
               const mn = Math.max(1, heatMeta.min);
               const mx = Math.max(1, heatMeta.max);
-              norm = mn >= mx ? 0 : (Math.log(raw) - Math.log(mn)) / (Math.log(mx) - Math.log(mn));
+              norm =
+                mn >= mx
+                  ? 0
+                  : (Math.log(raw) - Math.log(mn)) / (Math.log(mx) - Math.log(mn));
             } else {
-              norm = heatMeta.min >= heatMeta.max ? 0 : (raw - heatMeta.min) / (heatMeta.max - heatMeta.min);
+              norm =
+                heatMeta.min >= heatMeta.max
+                  ? 0
+                  : (raw - heatMeta.min) / (heatMeta.max - heatMeta.min);
             }
             fill = heatColor(Math.min(1, Math.max(0, norm)), heatMeta.cfg.hue);
             fillOpacity = sel ? 1 : 0.88;
@@ -347,13 +394,16 @@ export function WorldMap({
           </path>
         );
       }),
-    [byIso, selectedIso, onSelect, feedback, lang, heatMeta] // CHANGED: added heatMeta
+    [byIso, selectedIso, onSelect, feedback, lang, heatMeta]
   );
 
   const markerR = vb[2] * 0.0045;
-  const showMarkers = forceMarkers || vb[2] > MAP.w * 0.5; // only while zoomed out
+  const labelFontSize = Math.max(4.5, Math.min(11, vb[2] * 0.0095));
+  const showMarkers = forceMarkers || vb[2] > MAP.w * 0.5;
   const selCen = selectedIso ? MAP.cen[selectedIso] : null;
-  const selMeta = selectedIso ? continentMeta(byIso.get(selectedIso)?.continent ?? "Africa") : null;
+  const selMeta = selectedIso
+    ? continentMeta(byIso.get(selectedIso)?.continent ?? "Africa")
+    : null;
 
   return (
     <div className="wmap">
@@ -370,7 +420,9 @@ export function WorldMap({
             key={c.name}
             type="button"
             className={`wmap__zoom${active === c.name ? " wmap__zoom--on" : ""}`}
-            style={active === c.name ? { borderColor: c.color, background: c.tint } : undefined}
+            style={
+              active === c.name ? { borderColor: c.color, background: c.tint } : undefined
+            }
             onClick={() => flyTo(continentBox(c.name), c.name)}
           >
             {c.emoji} {continentLabel(lang, c.name)}
@@ -378,7 +430,6 @@ export function WorldMap({
         ))}
       </div>
 
-      {/* CHANGED: heatmap layer toggle buttons */}
       <div className="wmap__heat-controls" role="group" aria-label={t("a11y.overlay")}>
         <button
           type="button"
@@ -397,20 +448,20 @@ export function WorldMap({
             {t(HEAT_CONFIGS[key].labelKey)}
           </button>
         ))}
-<button
-  type="button"
-  className={`wmap__heat-btn${showCurrents ? " wmap__heat-btn--on" : ""}`}
-  onClick={() => setShowCurrents((v) => !v)}
->
-  🌊 海流
-</button>
-<button
-  type="button"
-  className={`wmap__heat-btn${showClimate ? " wmap__heat-btn--on" : ""}`}
-  onClick={() => setShowClimate((v) => !v)}
->
-  🌡️ 気候区分
-</button>
+        <button
+          type="button"
+          className={`wmap__heat-btn wmap__heat-btn--overlay${showCurrents ? " wmap__heat-btn--on" : ""}`}
+          onClick={() => setShowCurrents((v) => !v)}
+        >
+          🌊 海流
+        </button>
+        <button
+          type="button"
+          className={`wmap__heat-btn wmap__heat-btn--overlay${showLatitudes ? " wmap__heat-btn--on" : ""}`}
+          onClick={() => setShowLatitudes((v) => !v)}
+        >
+          🌐 緯線・気圧帯
+        </button>
       </div>
 
       <div className="wmap__frame">
@@ -427,8 +478,167 @@ export function WorldMap({
           onPointerCancel={endPointer}
           onDoubleClick={onDoubleClick}
         >
+          <defs>
+            <marker
+              id="arrow-warm"
+              viewBox="0 0 10 10"
+              refX="7"
+              refY="5"
+              markerWidth="5.5"
+              markerHeight="5.5"
+              orient="auto"
+            >
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#dc2626" />
+            </marker>
+            <marker
+              id="arrow-cold"
+              viewBox="0 0 10 10"
+              refX="7"
+              refY="5"
+              markerWidth="5.5"
+              markerHeight="5.5"
+              orient="auto"
+            >
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb" />
+            </marker>
+          </defs>
+
           <g className="wmap__land">{landEls}</g>
           {countryEls}
+
+          {/* 緯線・気圧帯レイヤー */}
+          {showLatitudes && (
+            <g className="wmap__latitudes">
+              {CLIMATE_OCEAN.latitudes.map((lat) => {
+                const isSel =
+                  overlaySelection?.kind === "latitude" &&
+                  overlaySelection.item.id === lat.id;
+                const dash =
+                  lat.style === "solid"
+                    ? undefined
+                    : lat.style === "dashed"
+                    ? "6 4"
+                    : "2 3";
+                return (
+                  <g key={lat.id}>
+                    <path
+                      d={lat.d}
+                      fill="none"
+                      stroke={isSel ? "#0f172a" : "#64748b"}
+                      strokeWidth={isSel ? 2.0 : lat.style === "solid" ? 1.2 : 0.9}
+                      strokeDasharray={dash}
+                      vectorEffect="non-scaling-stroke"
+                      opacity={isSel ? 0.95 : 0.7}
+                      pointerEvents="none"
+                    />
+                    <path
+                      d={lat.d}
+                      fill="none"
+                      stroke="transparent"
+                      strokeWidth={12}
+                      vectorEffect="non-scaling-stroke"
+                      className="wmap__hit"
+                      role="button"
+                      tabIndex={0}
+                      aria-label={lat.name}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        if (!dragged.current) {
+                          setOverlaySelection({ kind: "latitude", item: lat });
+                        }
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          setOverlaySelection({ kind: "latitude", item: lat });
+                        }
+                      }}
+                    />
+                    <text
+                      x={lat.labelPos[0]}
+                      y={lat.labelPos[1]}
+                      fontSize={labelFontSize * 0.9}
+                      className={`wmap__lat-label${isSel ? " wmap__lat-label--sel" : ""}`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        if (!dragged.current) {
+                          setOverlaySelection({ kind: "latitude", item: lat });
+                        }
+                      }}
+                    >
+                      {lat.shortName}
+                    </text>
+                  </g>
+                );
+              })}
+            </g>
+          )}
+
+          {/* 海流レイヤー（20本・ベジェ曲線・タップ解説付き） */}
+          {showCurrents && (
+            <g className="wmap__currents">
+              {CLIMATE_OCEAN.currents.map((cur) => {
+                const isSel =
+                  overlaySelection?.kind === "current" &&
+                  overlaySelection.item.id === cur.id;
+                const color = cur.type === "warm" ? "#dc2626" : "#2563eb";
+                return (
+                  <g key={cur.id}>
+                    <path
+                      d={cur.d}
+                      fill="none"
+                      stroke={color}
+                      strokeWidth={isSel ? 3.4 : 2.1}
+                      strokeDasharray={cur.type === "cold" ? "5 3" : undefined}
+                      markerEnd={`url(#arrow-${cur.type})`}
+                      vectorEffect="non-scaling-stroke"
+                      opacity={isSel ? 1 : 0.85}
+                      pointerEvents="none"
+                    />
+                    {/* iPad/スマホ用タップ判定エリア */}
+                    <path
+                      d={cur.d}
+                      fill="none"
+                      stroke="transparent"
+                      strokeWidth={16}
+                      vectorEffect="non-scaling-stroke"
+                      className="wmap__hit"
+                      role="button"
+                      tabIndex={0}
+                      aria-label={`${cur.name}（${cur.type === "warm" ? "暖流" : "寒流"}）`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        if (!dragged.current) {
+                          setOverlaySelection({ kind: "current", item: cur });
+                        }
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          setOverlaySelection({ kind: "current", item: cur });
+                        }
+                      }}
+                    />
+                    <text
+                      x={cur.labelPos[0]}
+                      y={cur.labelPos[1] - 4}
+                      textAnchor="middle"
+                      fontSize={labelFontSize}
+                      className={`wmap__current-label wmap__current-label--${cur.type}${isSel ? " wmap__current-label--sel" : ""}`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        if (!dragged.current) {
+                          setOverlaySelection({ kind: "current", item: cur });
+                        }
+                      }}
+                    >
+                      {cur.shortName}
+                    </text>
+                  </g>
+                );
+              })}
+            </g>
+          )}
 
           {neighborSet.size > 0 && (
             <g className="wmap__nb" pointerEvents="none">
@@ -449,7 +659,6 @@ export function WorldMap({
             </g>
           )}
 
-          {/* CHANGED: neighbor centroid lines */}
           {showNeighbors && selectedIso && neighborSet.size > 0 && MAP.cen[selectedIso] && (
             <g className="wmap__nb-lines" pointerEvents="none">
               {[...neighborSet].map((iso) => {
@@ -498,8 +707,8 @@ export function WorldMap({
                     role="button"
                     aria-label={displayName(lang, country)}
                     onClick={() => {
-              if (!dragged.current) onSelect(iso);
-            }}
+                      if (!dragged.current) onSelect(iso);
+                    }}
                     onKeyDown={(e) => {
                       if (e.key === "Enter" || e.key === " ") {
                         e.preventDefault();
@@ -526,57 +735,64 @@ export function WorldMap({
               vectorEffect="non-scaling-stroke"
             />
           )}
-
-<defs>
-  <marker id="arrow-warm" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto">
-    <path d="M 0 1 L 10 5 L 0 9 z" fill="#dc2626" />
-  </marker>
-  <marker id="arrow-cold" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto">
-    <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb" />
-  </marker>
-</defs>
-
-{showCurrents && (
-  <g className="wmap__currents">
-    {climateOcean.currents.map((cur) => (
-      <path
-        key={cur.id}
-        d={cur.d ?? ""}
-        fill="none"
-        stroke={cur.type === "warm" ? "#dc2626" : "#2563eb"}
-        strokeWidth={2.2}
-        strokeDasharray={cur.type === "cold" ? "5 3" : undefined}
-        markerEnd={`url(#arrow-${cur.type})`}
-        vectorEffect="non-scaling-stroke"
-        opacity={0.85}
-      >
-        <title>{`${cur.name}（${cur.type === "warm" ? "暖流" : "寒流"}）`}</title>
-      </path>
-    ))}
-  </g>
-)}
-
-{showClimate && (
-  <g className="wmap__climate-cities">
-    {climateOcean.cities.map((city) => (
-      <g key={city.id} transform={`translate(${city.x}, ${city.y})`}>
-        <circle
-          r={markerR * 1.4}
-          fill={city.color}
-          stroke="#ffffff"
-          strokeWidth={1.2}
-          vectorEffect="non-scaling-stroke"
-        >
-          <title>{`${city.name} [${city.code} ${city.label}]：${city.note}`}</title>
-        </circle>
-      </g>
-    ))}
-  </g>
-)}
         </svg>
       </div>
 
-      {/* CHANGED: heatmap legend */}
+      {/* 海流・緯線の凡例 */}
+      {(showCurrents || showLatitudes) && (
+        <div className="wmap__overlay-legend">
+          {showCurrents && (
+            <span>
+              <strong style={{ color: "#dc2626" }}>━▶ 暖流</strong> ／{" "}
+              <strong style={{ color: "#2563eb" }}>┅▶ 寒流</strong>（海流をタップで解説）
+            </span>
+          )}
+          {showLatitudes && (
+            <span>
+              <strong>─ 赤道</strong> ／ <strong>┄ 回帰線・60°</strong> ／{" "}
+              <strong>┈ 30°</strong>（緯線をタップで気圧帯解説）
+            </span>
+          )}
+        </div>
+      )}
+
+      {/* タップ解説パネル（iPad/スマホ対応） */}
+      {overlaySelection && (
+        <div className="wmap__info-card" role="region" aria-live="polite">
+          <div className="wmap__info-head">
+            <div className="wmap__info-title">
+              {overlaySelection.kind === "current" ? (
+                <>
+                  <span
+                    className={`wmap__info-badge wmap__info-badge--${overlaySelection.item.type}`}
+                  >
+                    {overlaySelection.item.type === "warm" ? "暖流" : "寒流"}
+                  </span>
+                  <strong>{overlaySelection.item.name}</strong>
+                  <span className="wmap__info-sub">（{overlaySelection.item.gyre}）</span>
+                </>
+              ) : (
+                <>
+                  <span className="wmap__info-badge wmap__info-badge--lat">緯線・気圧帯</span>
+                  <strong>{overlaySelection.item.name}</strong>
+                  <span className="wmap__info-sub">（{overlaySelection.item.belt}）</span>
+                </>
+              )}
+            </div>
+            <button
+              type="button"
+              className="wmap__info-close"
+              onClick={() => setOverlaySelection(null)}
+              aria-label="解説を閉じる"
+            >
+              ✕
+            </button>
+          </div>
+          <p className="wmap__info-body">{overlaySelection.item.examPoint}</p>
+          <p className="wmap__info-source">出典：{overlaySelection.item.source}</p>
+        </div>
+      )}
+
       {heatMeta && (
         <div className="wmap__legend">
           <span className="wmap__legend-lo">{t("heat.less")}</span>
@@ -587,20 +803,6 @@ export function WorldMap({
             }}
           />
           <span className="wmap__legend-hi">{t("heat.more")}</span>
-        </div>
-      )}
-
-      {(showCurrents || showClimate) && (
-        <div className="wmap__legend">
-          {showCurrents && (
-            <>
-              <span><span style={{ color: "#dc2626", fontWeight: 700 }}>━▶</span> 暖流</span>
-              <span><span style={{ color: "#2563eb", fontWeight: 700 }}>- -▶</span> 寒流</span>
-            </>
-          )}
-          {showClimate && (
-            <span>気候区分ピン：A 熱帯（緑）・B 乾燥帯（黄橙）・C 温帯（青〜橙）・D 冷帯（紫）・E 寒帯（灰）— ピンにホバーで都市名と特徴</span>
-          )}
         </div>
       )}
 
