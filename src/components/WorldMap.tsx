@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import mapData from "../data/worldmap.json";
+import climateOcean from "../data/climate_ocean.json"; // Phase 3: 海流・気候区分レイヤー
 import type { Continent, Country } from "../types";
 import { CONTINENTS, continentMeta } from "../lib/continents";
 import { continentLabel, displayName, useLang, useT, type StringKey } from "../lib/i18n"; // CHANGED: StringKey
@@ -94,6 +95,8 @@ export function WorldMap({
   const t = useT();
   const { lang } = useLang();
   const [heatLayer, setHeatLayer] = useState<HeatLayer>(null); // CHANGED: heatmap state
+  const [showCurrents, setShowCurrents] = useState(false); // Phase 3
+  const [showClimate, setShowClimate] = useState(false); // Phase 3
 
   const neighborSet = useMemo(() => {
     if (!showNeighbors || !selectedIso) return new Set<string>();
@@ -394,6 +397,20 @@ export function WorldMap({
             {t(HEAT_CONFIGS[key].labelKey)}
           </button>
         ))}
+<button
+  type="button"
+  className={`wmap__heat-btn${showCurrents ? " wmap__heat-btn--on" : ""}`}
+  onClick={() => setShowCurrents((v) => !v)}
+>
+  🌊 海流
+</button>
+<button
+  type="button"
+  className={`wmap__heat-btn${showClimate ? " wmap__heat-btn--on" : ""}`}
+  onClick={() => setShowClimate((v) => !v)}
+>
+  🌡️ 気候区分
+</button>
       </div>
 
       <div className="wmap__frame">
@@ -509,6 +526,53 @@ export function WorldMap({
               vectorEffect="non-scaling-stroke"
             />
           )}
+
+<defs>
+  <marker id="arrow-warm" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+    <path d="M 0 1 L 10 5 L 0 9 z" fill="#dc2626" />
+  </marker>
+  <marker id="arrow-cold" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+    <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb" />
+  </marker>
+</defs>
+
+{showCurrents && (
+  <g className="wmap__currents">
+    {climateOcean.currents.map((cur) => (
+      <path
+        key={cur.id}
+        d={cur.d ?? ""}
+        fill="none"
+        stroke={cur.type === "warm" ? "#dc2626" : "#2563eb"}
+        strokeWidth={2.2}
+        strokeDasharray={cur.type === "cold" ? "5 3" : undefined}
+        markerEnd={`url(#arrow-${cur.type})`}
+        vectorEffect="non-scaling-stroke"
+        opacity={0.85}
+      >
+        <title>{`${cur.name}（${cur.type === "warm" ? "暖流" : "寒流"}）`}</title>
+      </path>
+    ))}
+  </g>
+)}
+
+{showClimate && (
+  <g className="wmap__climate-cities">
+    {climateOcean.cities.map((city) => (
+      <g key={city.id} transform={`translate(${city.x}, ${city.y})`}>
+        <circle
+          r={markerR * 1.4}
+          fill={city.color}
+          stroke="#ffffff"
+          strokeWidth={1.2}
+          vectorEffect="non-scaling-stroke"
+        >
+          <title>{`${city.name} [${city.code} ${city.label}]：${city.note}`}</title>
+        </circle>
+      </g>
+    ))}
+  </g>
+)}
         </svg>
       </div>
 
@@ -523,6 +587,20 @@ export function WorldMap({
             }}
           />
           <span className="wmap__legend-hi">{t("heat.more")}</span>
+        </div>
+      )}
+
+      {(showCurrents || showClimate) && (
+        <div className="wmap__legend">
+          {showCurrents && (
+            <>
+              <span><span style={{ color: "#dc2626", fontWeight: 700 }}>━▶</span> 暖流</span>
+              <span><span style={{ color: "#2563eb", fontWeight: 700 }}>- -▶</span> 寒流</span>
+            </>
+          )}
+          {showClimate && (
+            <span>気候区分ピン：A 熱帯（緑）・B 乾燥帯（黄橙）・C 温帯（青〜橙）・D 冷帯（紫）・E 寒帯（灰）— ピンにホバーで都市名と特徴</span>
+          )}
         </div>
       )}
 
