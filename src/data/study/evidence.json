@@ -44,5 +44,63 @@
     "year": "2023年",
     "valueText": "2,377千t（世界計約5,600千tの約42.4%・同資料より計算）",
     "scopeNote": "世界計は推計表示"
+  },
+  "stat2026-4-3-wheat-rice-CN": {
+    "id": "stat2026-4-3-wheat-rice-CN",
+    "sourceTitle": "総務省統計局『世界の統計2026』表4-3（本文p.81）",
+    "indicator": "米・小麦生産量",
+    "year": "2023年",
+    "valueText": "米 206,603千t（世界2位）／ 小麦 136,590千t（世界1位）"
+  },
+  "stat2026-6-4-thermal-CN": {
+    "id": "stat2026-6-4-thermal-CN",
+    "sourceTitle": "総務省統計局『世界の統計2026』表6-4（本文p.132）",
+    "indicator": "火力発電量・構成比",
+    "year": "2022年",
+    "valueText": "5,888,795百万kWh（総発電8,848,707百万kWhの約66.5%・同資料より計算）"
+  },
+  "stat2026-2-4-pop-IN": {
+    "id": "stat2026-2-4-pop-IN",
+    "sourceTitle": "総務省統計局『世界の統計2026』表2-4（本文p.21）",
+    "indicator": "推計人口",
+    "year": "2024年",
+    "valueText": "14億5,094万人（中国14億1,932万人を上回り世界最多）"
+  },
+  "stat2026-4-3-cattle-milk-IN": {
+    "id": "stat2026-4-3-cattle-milk-IN",
+    "sourceTitle": "総務省統計局『世界の統計2026』表4-3（本文p.83〜84）",
+    "indicator": "牛飼養数・牛乳生産量",
+    "year": "2023年",
+    "valueText": "牛 1億9,448万頭（世界2位）／ 牛乳 1億2,711万t（世界1位）"
+  },
+  "stat2026-4-3-rubber-ID": {
+    "id": "stat2026-4-3-rubber-ID",
+    "sourceTitle": "総務省統計局『世界の統計2026』表4-3（本文p.84）",
+    "indicator": "天然ゴム生産量",
+    "year": "2023年",
+    "valueText": "2,651千t（世界計14,757千tの約18.0%、タイに次ぐ世界2位・同資料より計算）",
+    "scopeNote": "世界計は推計表示"
+  },
+  "stat2026-4-3-corn-US": {
+    "id": "stat2026-4-3-corn-US",
+    "sourceTitle": "総務省統計局『世界の統計2026』表4-3（本文p.81）",
+    "indicator": "とうもろこし生産量",
+    "year": "2023年",
+    "valueText": "389,694千t（世界計1,241,558千tの約31.4%、世界1位・同資料より計算）",
+    "scopeNote": "世界計は推計表示"
+  },
+  "stat2026-4-5-wheat-AU": {
+    "id": "stat2026-4-5-wheat-AU",
+    "sourceTitle": "総務省統計局『世界の統計2026』表4-3・表4-5（本文p.81, 86）",
+    "indicator": "小麦生産量・自給率",
+    "year": "2023年",
+    "valueText": "生産量 41,199千t ／ 重量ベース自給率 356.5%"
+  },
+  "stat2026-6-4-coal-ZA": {
+    "id": "stat2026-6-4-coal-ZA",
+    "sourceTitle": "総務省統計局『世界の統計2026』表6-4（本文p.133）",
+    "indicator": "火力発電量・構成比",
+    "year": "2022年",
+    "valueText": "201,891百万kWh（総発電234,850百万kWhの約86.0%・同資料より計算）"
   }
 }
