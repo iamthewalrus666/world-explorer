@@ -18,6 +18,7 @@ import { Quiz } from "./components/Quiz";
 import { UkraineTab } from "./components/UkraineTab";
 import { RecordsTab } from "./components/RecordsTab"; // CHANGED
 import { AboutTab } from "./components/AboutTab";
+import { STUDY_SEARCH_INDEX } from "./lib/study";
 
 const COUNTRIES = rawData as unknown as Country[];
 
@@ -65,6 +66,7 @@ export default function App() {
   const [selectedIso, setSelectedIso] = useState<string | null>(initial.iso);
   const [query, setQuery] = useState("");
   const [searchFocused, setSearchFocused] = useState(false); // CHANGED: for dropdown
+  const [focusCardId, setFocusCardId] = useState<string | null>(null); // Phase 2: search jump target
   const lang: Lang = "ja"; // 日本語専用
 
   useEffect(() => {
@@ -112,6 +114,18 @@ export default function App() {
     ).slice(0, 8);
   }, [query, lang]);
 
+  // Phase 2: study-card search suggestions (用語からカードへジャンプ)
+  const studySuggestions = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return [];
+    return STUDY_SEARCH_INDEX.filter(
+      (item) =>
+        item.title.toLowerCase().includes(q) ||
+        item.regionScope.toLowerCase().includes(q) ||
+        item.keywords.some((k) => k.toLowerCase().includes(q))
+    ).slice(0, 5);
+  }, [query]);
+
   const byIso = useMemo(() => new Map(COUNTRIES.map((c) => [c.iso2, c])), []);
   const neighbors = useMemo(
     () => (selected?.neighbors ?? []).map((iso) => byIso.get(iso)).filter(Boolean) as Country[],
@@ -141,7 +155,7 @@ export default function App() {
           <button
             type="button"
             className="brand"
-            onClick={() => { setTab("map"); setSelectedIso(null); }}
+            onClick={() => { setTab("map"); setSelectedIso(null); setFocusCardId(null); }}
             aria-label={t("a11y.home")}
           >
             <span className="brand__globe" aria-hidden>🌍</span>
@@ -211,7 +225,7 @@ export default function App() {
                 </button>
               )}
               {/* CHANGED: dropdown suggestions for map tab */}
-              {tab === "map" && searchFocused && suggestions.length > 0 && (
+              {tab === "map" && searchFocused && (suggestions.length > 0 || studySuggestions.length > 0) && (
                 <div className="search__dropdown">
                   {suggestions.map((c) => (
                     <button
@@ -221,6 +235,7 @@ export default function App() {
                       onMouseDown={(e) => e.preventDefault()}
                       onClick={() => {
                         setSelectedIso(c.iso2);
+                        setFocusCardId(null);
                         setQuery("");
                         setSearchFocused(false);
                       }}
@@ -228,6 +243,24 @@ export default function App() {
                       <span className={`fi fi-${c.iso2.toLowerCase()} search__suggestion-flag`} />
                       <span>{displayName(lang, c)}</span>
                       <span className="search__suggestion-cap">{displayCapital(lang, c)}</span>
+                    </button>
+                  ))}
+                  {studySuggestions.map((item) => (
+                    <button
+                      key={`study-${item.cardId}`}
+                      type="button"
+                      className="search__suggestion"
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => {
+                        setSelectedIso(item.iso2);
+                        setFocusCardId(item.cardId);
+                        setQuery("");
+                        setSearchFocused(false);
+                      }}
+                    >
+                      <span aria-hidden>📘</span>
+                      <span>{item.title}</span>
+                      <span className="search__suggestion-cap">{item.regionScope}</span>
                     </button>
                   ))}
                 </div>
@@ -240,18 +273,19 @@ export default function App() {
         {tab === "map" && (
           <div className={`maplayout${selected ? " maplayout--detail-open" : ""}`}>
             {/* CHANGED: mobile backdrop closes panel on tap */}
-            {selected && <div className="detail-backdrop" onClick={() => setSelectedIso(null)} aria-hidden />}
+            {selected && <div className="detail-backdrop" onClick={() => { setSelectedIso(null); setFocusCardId(null); }} aria-hidden />}
             <WorldMap
               countries={COUNTRIES}
               selectedIso={selectedIso}
-              onSelect={(iso) => setSelectedIso(iso)}
+              onSelect={(iso) => { setSelectedIso(iso); setFocusCardId(null); }}
               showNeighbors
             />
             <CountryDetail
               country={selected}
-              onClose={() => setSelectedIso(null)}
+              onClose={() => { setSelectedIso(null); setFocusCardId(null); }}
               neighbors={neighbors}
-              onSelectNeighbor={(iso) => setSelectedIso(iso)}
+              focusCardId={focusCardId}
+              onSelectNeighbor={(iso) => { setSelectedIso(iso); setFocusCardId(null); }}
             />
           </div>
         )}
@@ -259,7 +293,7 @@ export default function App() {
         {tab === "explore" && (
           <div className={`layout${selected ? " layout--detail-open" : ""}`}>
             {/* CHANGED: mobile backdrop */}
-            {selected && <div className="detail-backdrop" onClick={() => setSelectedIso(null)} aria-hidden />}
+            {selected && <div className="detail-backdrop" onClick={() => { setSelectedIso(null); setFocusCardId(null); }} aria-hidden />}
             <Sidebar
               counts={counts}
               total={COUNTRIES.length}
@@ -291,7 +325,7 @@ export default function App() {
                       key={c.iso2}
                       country={c}
                       selected={c.iso2 === selectedIso}
-                      onSelect={(x) => setSelectedIso(x.iso2)}
+                      onSelect={(x) => { setSelectedIso(x.iso2); setFocusCardId(null); }}
                     />
                   ))}
                 </div>
@@ -305,10 +339,11 @@ export default function App() {
 
             <CountryDetail
               country={selected}
-              onClose={() => setSelectedIso(null)}
+              onClose={() => { setSelectedIso(null); setFocusCardId(null); }}
               onLocate={() => setTab("map")}
               neighbors={neighbors}
-              onSelectNeighbor={(iso) => setSelectedIso(iso)}
+              focusCardId={focusCardId}
+              onSelectNeighbor={(iso) => { setSelectedIso(iso); setFocusCardId(null); }}
             />
           </div>
         )}

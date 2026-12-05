@@ -1,0 +1,77 @@
+[
+  {
+    "iso2": "BR",
+    "cardId": "BR-soybean-cerrado",
+    "title": "熱帯草原の土壌改良と大豆の世界的生産",
+    "regionScope": "内陸部のブラジル高原（セラード）",
+    "keywords": [
+      "大豆",
+      "セラード",
+      "サバナ",
+      "ブラジル高原",
+      "土壌改良"
+    ]
+  },
+  {
+    "iso2": "NO",
+    "cardId": "NO-hydro-fjord",
+    "title": "氷河地形と偏西風が支える水力発電大国",
+    "regionScope": "スカンディナヴィア半島西岸（フィヨルド沿岸）",
+    "keywords": [
+      "水力発電",
+      "フィヨルド",
+      "氷河地形",
+      "偏西風",
+      "北海油田"
+    ]
+  },
+  {
+    "iso2": "FR",
+    "cardId": "FR-nuclear-power",
+    "title": "原子力発電への高い依存と年次変動",
+    "regionScope": "フランス本土",
+    "keywords": [
+      "原子力発電",
+      "電源構成",
+      "エネルギー"
+    ]
+  },
+  {
+    "iso2": "JP",
+    "cardId": "JP-grain-self-sufficiency",
+    "title": "米の高自給率と小麦の低自給率の対比",
+    "regionScope": "日本全国",
+    "keywords": [
+      "自給率",
+      "米",
+      "小麦",
+      "モンスーン"
+    ]
+  },
+  {
+    "iso2": "VN",
+    "cardId": "VN-coffee-central-highlands",
+    "title": "中部高原のロブスタ種コーヒー生産",
+    "regionScope": "中部高原（中央高地）",
+    "keywords": [
+      "コーヒー",
+      "ロブスタ種",
+      "中部高原",
+      "ベトナム",
+      "商品作物"
+    ]
+  },
+  {
+    "iso2": "CI",
+    "cardId": "CI-cocoa-guinea-coast",
+    "title": "ギニア湾岸のカカオ生産集中",
+    "regionScope": "南部の熱帯雨林地帯（ギニア湾岸）",
+    "keywords": [
+      "カカオ",
+      "ギニア湾",
+      "熱帯雨林",
+      "コートジボワール",
+      "プランテーション"
+    ]
+  }
+]

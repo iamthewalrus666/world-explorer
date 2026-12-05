@@ -1,0 +1,48 @@
+{
+  "stat2026-4-3-soybean-BR": {
+    "id": "stat2026-4-3-soybean-BR",
+    "sourceTitle": "総務省統計局『世界の統計2026』表4-3（本文p.82）",
+    "indicator": "大豆生産量",
+    "year": "2023年",
+    "valueText": "152,144千t（世界計371,174千tの約41.0%・同資料より計算）",
+    "scopeNote": "世界計は推計表示"
+  },
+  "stat2026-6-4-hydro-NO": {
+    "id": "stat2026-6-4-hydro-NO",
+    "sourceTitle": "総務省統計局『世界の統計2026』表6-4（本文p.133）",
+    "indicator": "水力発電量・構成比",
+    "year": "2022年",
+    "valueText": "129,366百万kWh（総発電146,731百万kWhの約88.2%・同資料より計算）"
+  },
+  "stat2026-6-4-nuclear-FR": {
+    "id": "stat2026-6-4-nuclear-FR",
+    "sourceTitle": "総務省統計局『世界の統計2026』表6-4（本文p.133）",
+    "indicator": "原子力発電量・構成比",
+    "year": "2022年",
+    "valueText": "294,731百万kWh（総発電474,744百万kWhの約62.1%・同資料より計算）",
+    "scopeNote": "モナコ・海外県等を含む注記あり"
+  },
+  "stat2026-4-5-grain-JP": {
+    "id": "stat2026-4-5-grain-JP",
+    "sourceTitle": "総務省統計局『世界の統計2026』表4-5（本文p.86）",
+    "indicator": "主要農産物の重量ベース自給率",
+    "year": "2022年（脚注による例外年次）",
+    "valueText": "米 96.0% ／ 小麦 12.8%",
+    "scopeNote": "品目別・重量ベース（カロリーベース総合自給率とは別指標）"
+  },
+  "stat2026-4-3-coffee-VN": {
+    "id": "stat2026-4-3-coffee-VN",
+    "sourceTitle": "総務省統計局『世界の統計2026』表4-3（本文p.83）",
+    "indicator": "コーヒー豆生産量",
+    "year": "2023年",
+    "valueText": "1,957千t"
+  },
+  "stat2026-4-3-cocoa-CI": {
+    "id": "stat2026-4-3-cocoa-CI",
+    "sourceTitle": "総務省統計局『世界の統計2026』表4-3（本文p.83）",
+    "indicator": "カカオ豆生産量",
+    "year": "2023年",
+    "valueText": "2,377千t（世界計約5,600千tの約42.4%・同資料より計算）",
+    "scopeNote": "世界計は推計表示"
+  }
+}

@@ -1992,3 +1992,115 @@ body {
   .uk-wrap   { padding-bottom: 76px; }
   .wmap      { padding-bottom: 56px; }
 }
+.geo-study__tabs {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+  margin-bottom: 10px;
+}
+.geo-study__tab {
+  flex: 0 0 auto;
+  border: 1px solid #d4dbe4;
+  background: #fff;
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+.geo-study__tab--on {
+  background: #1e293b;
+  color: #fff;
+  border-color: #1e293b;
+}
+.geo-study__list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.study-card {
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 12px;
+  background: #f8fafc;
+}
+.study-card--focus {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.2);
+}
+.study-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 0.75rem;
+  color: #475569;
+  margin-bottom: 4px;
+}
+.study-card__badge {
+  background: #e2e8f0;
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-weight: 600;
+}
+.study-card__title {
+  margin: 0 0 6px;
+  font-size: 0.96rem;
+  color: #0f172a;
+}
+.study-card__summary,
+.study-card__block p,
+.study-card__tip p {
+  margin: 0 0 8px;
+  font-size: 0.86rem;
+  line-height: 1.55;
+}
+.study-card__label {
+  display: inline-block;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #334155;
+  margin-bottom: 2px;
+}
+.study-card__evidence {
+  background: #fff;
+  border-left: 3px solid #2563eb;
+  padding: 6px 8px;
+  margin-bottom: 8px;
+  font-size: 0.82rem;
+}
+.study-card__note {
+  color: #64748b;
+  font-size: 0.76rem;
+}
+.study-card__tip {
+  background: #fefce8;
+  border-radius: 6px;
+  padding: 6px 8px;
+  margin-bottom: 8px;
+}
+.study-card__more-btn {
+  background: none;
+  border: none;
+  color: #2563eb;
+  font-size: 0.8rem;
+  padding: 2px 0;
+  cursor: pointer;
+}
+.study-card__extra {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed #cbd5e1;
+  font-size: 0.8rem;
+  color: #334155;
+}
+.study-card__terms dt {
+  font-weight: 700;
+}
+.study-card__terms dd {
+  margin: 0 0 6px 10px;
+}
+.study-card__sources {
+  margin-top: 6px;
+  font-size: 0.74rem;
+  color: #64748b;
+}
