@@ -84,3 +84,11 @@ export interface GeoStudyCard {
   knowledgeRef: string;       // 村瀬系統地理の参照講・印刷ページ（例: "第4講 農林水産業 p.168"）
   priority: number;           // 初期表示「要点3〜5枚」の優先順
 }
+
+export interface StudySearchEntry {
+  iso2: string;
+  cardId: string;
+  title: string;
+  regionScope: string;
+  keywords: string[];
+}

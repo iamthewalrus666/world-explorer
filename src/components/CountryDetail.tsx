@@ -1,4 +1,5 @@
 import { japaneseCountry } from "../lib/i18n";
+import { GeoStudySection } from "./GeoStudySection";
 import { useEffect } from "react"; // CHANGED
 import type { Country } from "../types";
 import { continentMeta } from "../lib/continents";
@@ -42,12 +43,14 @@ export function CountryDetail({
   onLocate,
   neighbors = [],
   onSelectNeighbor,
+  focusCardId,
 }: {
   country: Country | null;
   onClose: () => void;
   onLocate?: () => void;
   neighbors?: Country[];
   onSelectNeighbor?: (iso: string) => void;
+  focusCardId?: string | null;
 }) {
   const t = useT();
   const { lang } = useLang();
@@ -115,6 +118,8 @@ export function CountryDetail({
           className="detail__shape"
         />
       </header>
+
+      <GeoStudySection iso2={country.iso2} focusCardId={focusCardId} />
 
       {facts.length > 0 && (
         <section className="detail__section">
