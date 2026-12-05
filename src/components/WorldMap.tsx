@@ -1,6 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import mapData from "../data/worldmap.json";
 import climateOceanData from "../data/climate_ocean.json";
+import climateGridRaw from "../data/climate_grid.json";
+import {
+  CLIMATE_ZONES,
+  CLIMATE_ZONE_BY_CODE,
+  type ClimateZoneMeta,
+} from "../data/climate_meta";
 import type { Continent, Country } from "../types";
 import { CONTINENTS, continentMeta } from "../lib/continents";
 import { continentLabel, displayName, useLang, useT, type StringKey } from "../lib/i18n";
@@ -45,8 +51,32 @@ interface ClimateOceanData {
   latitudes: LatitudeLine[];
 }
 
+interface ClimateGridData {
+  w: number;
+  h: number;
+  mapW: number;
+  mapH: number;
+  source: string;
+  dataBase64: string;
+}
+
 const MAP = mapData as MapData;
 const CLIMATE_OCEAN = climateOceanData as ClimateOceanData;
+const CLIMATE_GRID = climateGridRaw as ClimateGridData;
+
+let decodedClimateBytes: Uint8Array | null = null;
+function lookupClimateCode(ux: number, uy: number): number {
+  if (!decodedClimateBytes) {
+    const bin = atob(CLIMATE_GRID.dataBase64);
+    const arr = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    decodedClimateBytes = arr;
+  }
+  const gx = Math.floor((ux / CLIMATE_GRID.mapW) * CLIMATE_GRID.w);
+  const gy = Math.floor((uy / CLIMATE_GRID.mapH) * CLIMATE_GRID.h);
+  if (gx < 0 || gx >= CLIMATE_GRID.w || gy < 0 || gy >= CLIMATE_GRID.h) return 0;
+  return decodedClimateBytes[gy * CLIMATE_GRID.w + gx] ?? 0;
+}
 
 type Zoom = Continent | "World";
 type Box = [number, number, number, number];
@@ -109,6 +139,7 @@ function heatColor(t: number, hue: number): string {
 type OverlaySelection =
   | { kind: "current"; item: OceanCurrent }
   | { kind: "latitude"; item: LatitudeLine }
+  | { kind: "climate"; item: ClimateZoneMeta; point: [number, number] }
   | null;
 
 export function WorldMap({
@@ -132,6 +163,7 @@ export function WorldMap({
   const t = useT();
   const { lang } = useLang();
   const [heatLayer, setHeatLayer] = useState<HeatLayer>(null);
+  const [showClimate, setShowClimate] = useState(false);
   const [showCurrents, setShowCurrents] = useState(false);
   const [showLatitudes, setShowLatitudes] = useState(false);
   const [overlaySelection, setOverlaySelection] = useState<OverlaySelection>(null);
@@ -233,7 +265,6 @@ export function WorldMap({
     return () => svg.removeEventListener("wheel", onWheel);
   }, [userPoint, zoomAt]);
 
-  // レイヤーをオフにしたら該当の選択解説も閉じる
   useEffect(() => {
     if (!showCurrents && overlaySelection?.kind === "current") {
       setOverlaySelection(null);
@@ -245,6 +276,26 @@ export function WorldMap({
       setOverlaySelection(null);
     }
   }, [showLatitudes, overlaySelection]);
+
+  useEffect(() => {
+    if (!showClimate && overlaySelection?.kind === "climate") {
+      setOverlaySelection(null);
+    }
+  }, [showClimate, overlaySelection]);
+
+  const handleClimateTapAt = useCallback(
+    (clientX: number, clientY: number) => {
+      if (!showClimate) return;
+      const [ux, uy] = userPoint(clientX, clientY);
+      const code = lookupClimateCode(ux, uy);
+      if (code === 0) return;
+      const meta = CLIMATE_ZONE_BY_CODE.get(code);
+      if (meta) {
+        setOverlaySelection({ kind: "climate", item: meta, point: [ux, uy] });
+      }
+    },
+    [showClimate, userPoint]
+  );
 
   const onPointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -339,6 +390,10 @@ export function WorldMap({
         if (fb) {
           fill = FB[fb].fill;
           fillOpacity = 0.9;
+        } else if (showClimate) {
+          // 気候ラスター表示時は国境線と選択強調を優先し、塗りを抑える
+          fill = sel ? meta.color : "#f8fafc";
+          fillOpacity = sel ? 0.35 : 0.15;
         } else if (heatMeta) {
           const raw = heatMeta.cfg.getter(country);
           if (raw == null || raw <= 0) {
@@ -374,14 +429,19 @@ export function WorldMap({
             className={`wmap__country${sel ? " wmap__country--sel" : ""}`}
             fill={fill}
             fillOpacity={fillOpacity}
-            stroke={fb ? FB[fb].stroke : sel ? meta.color : "#ffffff"}
-            strokeWidth={fb || sel ? 1.4 : 0.5}
+            stroke={fb ? FB[fb].stroke : sel ? meta.color : showClimate ? "#475569" : "#ffffff"}
+            strokeWidth={fb || sel ? 1.5 : showClimate ? 0.6 : 0.5}
             vectorEffect="non-scaling-stroke"
             tabIndex={0}
             role="button"
             aria-label={displayName(lang, country)}
-            onClick={() => {
-              if (!dragged.current) onSelect(iso);
+            onClick={(e) => {
+              if (dragged.current) return;
+              if (showClimate) {
+                handleClimateTapAt(e.clientX, e.clientY);
+              } else {
+                onSelect(iso);
+              }
             }}
             onKeyDown={(e) => {
               if (e.key === "Enter" || e.key === " ") {
@@ -389,12 +449,10 @@ export function WorldMap({
                 onSelect(iso);
               }
             }}
-          >
-            <title>{displayName(lang, country)}</title>
-          </path>
+          />
         );
       }),
-    [byIso, selectedIso, onSelect, feedback, lang, heatMeta]
+    [byIso, selectedIso, onSelect, feedback, lang, heatMeta, showClimate, handleClimateTapAt]
   );
 
   const markerR = vb[2] * 0.0045;
@@ -433,8 +491,11 @@ export function WorldMap({
       <div className="wmap__heat-controls" role="group" aria-label={t("a11y.overlay")}>
         <button
           type="button"
-          className={`wmap__heat-btn${heatLayer === null ? " wmap__heat-btn--on" : ""}`}
-          onClick={() => setHeatLayer(null)}
+          className={`wmap__heat-btn${heatLayer === null && !showClimate ? " wmap__heat-btn--on" : ""}`}
+          onClick={() => {
+            setHeatLayer(null);
+            setShowClimate(false);
+          }}
         >
           {t("heat.default")}
         </button>
@@ -443,11 +504,24 @@ export function WorldMap({
             key={key}
             type="button"
             className={`wmap__heat-btn wmap__heat-btn--${key}${heatLayer === key ? " wmap__heat-btn--on" : ""}`}
-            onClick={() => setHeatLayer(heatLayer === key ? null : key)}
+            onClick={() => {
+              setShowClimate(false);
+              setHeatLayer(heatLayer === key ? null : key);
+            }}
           >
             {t(HEAT_CONFIGS[key].labelKey)}
           </button>
         ))}
+        <button
+          type="button"
+          className={`wmap__heat-btn wmap__heat-btn--overlay${showClimate ? " wmap__heat-btn--on" : ""}`}
+          onClick={() => {
+            setHeatLayer(null);
+            setShowClimate((v) => !v);
+          }}
+        >
+          🌡️ 気候区分
+        </button>
         <button
           type="button"
           className={`wmap__heat-btn wmap__heat-btn--overlay${showCurrents ? " wmap__heat-btn--on" : ""}`}
@@ -477,6 +551,11 @@ export function WorldMap({
           onPointerUp={endPointer}
           onPointerCancel={endPointer}
           onDoubleClick={onDoubleClick}
+          onClick={(e) => {
+            if (!dragged.current && showClimate) {
+              handleClimateTapAt(e.clientX, e.clientY);
+            }
+          }}
         >
           <defs>
             <marker
@@ -504,7 +583,36 @@ export function WorldMap({
           </defs>
 
           <g className="wmap__land">{landEls}</g>
+
+          {/* ケッペン気候区分 ラスター重ね合わせ（国境線の下に配置） */}
+          {showClimate && (
+            <image
+              href="./climate_koppen.png"
+              x={0}
+              y={0}
+              width={MAP.w}
+              height={MAP.h}
+              preserveAspectRatio="none"
+              opacity={0.82}
+              pointerEvents="none"
+            />
+          )}
+
           {countryEls}
+
+          {/* 気候タップ地点ピン */}
+          {showClimate && overlaySelection?.kind === "climate" && (
+            <circle
+              cx={overlaySelection.point[0]}
+              cy={overlaySelection.point[1]}
+              r={markerR * 1.4}
+              fill={overlaySelection.item.color}
+              stroke="#0f172a"
+              strokeWidth={1.6}
+              vectorEffect="non-scaling-stroke"
+              pointerEvents="none"
+            />
+          )}
 
           {/* 緯線・気圧帯レイヤー */}
           {showLatitudes && (
@@ -595,7 +703,6 @@ export function WorldMap({
                       opacity={isSel ? 1 : 0.85}
                       pointerEvents="none"
                     />
-                    {/* iPad/スマホ用タップ判定エリア */}
                     <path
                       d={cur.d}
                       fill="none"
@@ -683,7 +790,7 @@ export function WorldMap({
             </g>
           )}
 
-          {showMarkers && (
+          {showMarkers && !showClimate && (
             <g className="wmap__markers">
               {MAP.small.map((iso) => {
                 const cen = MAP.cen[iso];
@@ -715,9 +822,7 @@ export function WorldMap({
                         onSelect(iso);
                       }
                     }}
-                  >
-                    <title>{displayName(lang, country)}</title>
-                  </circle>
+                  />
                 );
               })}
             </g>
@@ -738,6 +843,34 @@ export function WorldMap({
         </svg>
       </div>
 
+      {/* 気候区分 13色凡例（タップでも解説を表示可能） */}
+      {showClimate && (
+        <div className="wmap__climate-legend" role="group" aria-label="ケッペン気候区分凡例">
+          {CLIMATE_ZONES.map((z) => {
+            const isSel =
+              overlaySelection?.kind === "climate" && overlaySelection.item.code === z.code;
+            return (
+              <button
+                key={z.id}
+                type="button"
+                className={`wmap__climate-chip${isSel ? " wmap__climate-chip--on" : ""}`}
+                onClick={() =>
+                  setOverlaySelection({
+                    kind: "climate",
+                    item: z,
+                    point: [-999, -999],
+                  })
+                }
+              >
+                <span className="wmap__climate-swatch" style={{ background: z.color }} />
+                <span>{z.id}</span>
+              </button>
+            );
+          })}
+          <span className="wmap__climate-hint">（地図上の陸地または区分をタップで解説）</span>
+        </div>
+      )}
+
       {/* 海流・緯線の凡例 */}
       {(showCurrents || showLatitudes) && (
         <div className="wmap__overlay-legend">
@@ -756,7 +889,7 @@ export function WorldMap({
         </div>
       )}
 
-      {/* タップ解説パネル（iPad/スマホ対応） */}
+      {/* タップ解説パネル（海流・緯線・気候区分共通） */}
       {overlaySelection && (
         <div className="wmap__info-card" role="region" aria-live="polite">
           <div className="wmap__info-head">
@@ -771,11 +904,28 @@ export function WorldMap({
                   <strong>{overlaySelection.item.name}</strong>
                   <span className="wmap__info-sub">（{overlaySelection.item.gyre}）</span>
                 </>
-              ) : (
+              ) : overlaySelection.kind === "latitude" ? (
                 <>
                   <span className="wmap__info-badge wmap__info-badge--lat">緯線・気圧帯</span>
                   <strong>{overlaySelection.item.name}</strong>
                   <span className="wmap__info-sub">（{overlaySelection.item.belt}）</span>
+                </>
+              ) : (
+                <>
+                  <span
+                    className="wmap__info-badge"
+                    style={{
+                      background: overlaySelection.item.color,
+                      color:
+                        overlaySelection.item.id === "BS" || overlaySelection.item.id === "EF"
+                          ? "#0f172a"
+                          : "#ffffff",
+                    }}
+                  >
+                    {overlaySelection.item.id}
+                  </span>
+                  <strong>{overlaySelection.item.name}</strong>
+                  <span className="wmap__info-sub">（{overlaySelection.item.group}）</span>
                 </>
               )}
             </div>
@@ -788,8 +938,36 @@ export function WorldMap({
               ✕
             </button>
           </div>
-          <p className="wmap__info-body">{overlaySelection.item.examPoint}</p>
-          <p className="wmap__info-source">出典：{overlaySelection.item.source}</p>
+
+          {overlaySelection.kind === "climate" ? (
+            <div className="wmap__climate-details">
+              <p className="wmap__info-body">{overlaySelection.item.examPoint}</p>
+              <dl className="wmap__climate-dl">
+                <div>
+                  <dt>判定条件</dt>
+                  <dd>{overlaySelection.item.criteria}</dd>
+                </div>
+                <div>
+                  <dt>植生・土壌</dt>
+                  <dd>
+                    {overlaySelection.item.vegetation} ／ {overlaySelection.item.soil}
+                  </dd>
+                </div>
+                <div>
+                  <dt>代表都市</dt>
+                  <dd>{overlaySelection.item.cities}</dd>
+                </div>
+              </dl>
+              <p className="wmap__info-source">
+                知識出典：{overlaySelection.item.source} ／ 分布データ：{CLIMATE_GRID.source}
+              </p>
+            </div>
+          ) : (
+            <>
+              <p className="wmap__info-body">{overlaySelection.item.examPoint}</p>
+              <p className="wmap__info-source">出典：{overlaySelection.item.source}</p>
+            </>
+          )}
         </div>
       )}
 

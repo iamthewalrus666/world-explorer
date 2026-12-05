@@ -13,3 +13,4 @@ arhive/
 scripts/linkedin/__pycache__/
 scripts/linkedin/*.png
 scripts/linkedin/*.mp4
+data-source/
