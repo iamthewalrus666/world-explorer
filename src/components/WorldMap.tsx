@@ -83,12 +83,34 @@ type Box = [number, number, number, number];
 
 const WORLD: Box = [0, 0, MAP.w, MAP.h];
 const MINW = 90;
-const MAXW = MAP.w;
+// 最小ズーム時の上下余白率（上下各4%、合計8%）
+const WORLD_PAD_Y_FACTOR = 1.08;
+// スマホ等で左右が見切れる際の初期中心X（ユーラシア・アフリカ・日本が見渡しやすい位置）
+const DEFAULT_CENTER_X_RATIO = 0.54;
 
-function continentBox(z: Zoom): Box {
-  if (z === "World") return WORLD;
+function computeWorldBox(frameAspect: number | null): Box {
+  if (!frameAspect || !Number.isFinite(frameAspect) || frameAspect <= 0) {
+    return WORLD;
+  }
+  const targetH = MAP.h * WORLD_PAD_Y_FACTOR;
+  const fullAspect = MAP.w / targetH;
+  // PC / 横長画面では従来どおり全景を表示
+  if (frameAspect >= fullAspect) {
+    return WORLD;
+  }
+  // スマホ縦画面などでは高さをフレームいっぱいに合わせ、左右は見切れてよい
+  const w = Math.max(MINW, Math.min(MAP.w, targetH * frameAspect));
+  const h = targetH;
+  const cx = MAP.w * DEFAULT_CENTER_X_RATIO;
+  const x = Math.min(MAP.w - w, Math.max(0, cx - w / 2));
+  const y = (MAP.h - h) / 2;
+  return [x, y, w, h];
+}
+
+function continentBox(z: Zoom, worldBox: Box): Box {
+  if (z === "World") return worldBox;
   const b = MAP.cont[z];
-  if (!b) return WORLD;
+  if (!b) return worldBox;
   const [x, y, w, h] = b;
   const px = w * 0.14;
   const py = h * 0.14;
@@ -99,8 +121,14 @@ function clampPos(b: Box): Box {
   const [, , w, h] = b;
   const ox = MAP.w * 0.08;
   const oy = MAP.h * 0.08;
-  const x = Math.min(MAP.w + ox - w, Math.max(-ox, b[0]));
-  const y = Math.min(MAP.h + oy - h, Math.max(-oy, b[1]));
+  const x =
+    w >= MAP.w
+      ? (MAP.w - w) / 2
+      : Math.min(MAP.w + ox - w, Math.max(-ox, b[0]));
+  const y =
+    h >= MAP.h
+      ? (MAP.h - h) / 2
+      : Math.min(MAP.h + oy - h, Math.max(-oy, b[1]));
   return [x, y, w, h];
 }
 
@@ -173,7 +201,15 @@ export function WorldMap({
     return new Set(byIso.get(selectedIso)?.neighbors ?? []);
   }, [showNeighbors, selectedIso, byIso]);
 
+  const [frameAspect, setFrameAspect] = useState<number | null>(null);
+  const worldBox = useMemo(() => computeWorldBox(frameAspect), [frameAspect]);
+  const worldBoxRef = useRef<Box>(worldBox);
+  worldBoxRef.current = worldBox;
+
   const [active, setActive] = useState<Zoom | null>(initialZoom);
+  const activeRef = useRef<Zoom | null>(active);
+  activeRef.current = active;
+
   const [vb, setVb] = useState<Box>(WORLD);
   const vbRef = useRef<Box>(vb);
   vbRef.current = vb;
@@ -211,6 +247,38 @@ export function WorldMap({
     raf.current = requestAnimationFrame(step);
   }, []);
 
+  // SVG 要素の実測アスペクト比を監視し、「世界全体」表示中は即座に最適 viewBox へ同期
+  useEffect(() => {
+    const svg = svgRef.current;
+    if (!svg) return;
+
+    const updateAspect = () => {
+      const rect = svg.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        const nextAspect = rect.width / rect.height;
+        setFrameAspect((prev) =>
+          prev != null && Math.abs(prev - nextAspect) < 0.01 ? prev : nextAspect
+        );
+      }
+    };
+
+    updateAspect();
+
+    if (typeof ResizeObserver !== "undefined") {
+      const ro = new ResizeObserver(updateAspect);
+      ro.observe(svg);
+      return () => ro.disconnect();
+    }
+    window.addEventListener("resize", updateAspect);
+    return () => window.removeEventListener("resize", updateAspect);
+  }, []);
+
+  useEffect(() => {
+    if (activeRef.current === "World") {
+      setVb(worldBox);
+    }
+  }, [worldBox]);
+
   const userPoint = useCallback((clientX: number, clientY: number): [number, number] => {
     const ctm = svgRef.current?.getScreenCTM();
     if (!ctm) return [0, 0];
@@ -221,10 +289,18 @@ export function WorldMap({
     stopAnim();
     setActive(null);
     setVb((prev) => {
+      const maxW = worldBoxRef.current[2];
+      const maxH = worldBoxRef.current[3];
       let nw = prev[2] * factor;
-      nw = Math.min(MAXW, Math.max(MINW, nw));
-      const s = nw / prev[2];
-      const nh = prev[3] * s;
+      nw = Math.min(maxW, Math.max(MINW, nw));
+      let s = nw / prev[2];
+      let nh = prev[3] * s;
+      // 縮小時に縦方向が最小ズーム上限を超えないよう制限
+      if (nh > maxH) {
+        nh = maxH;
+        s = nh / prev[3];
+        nw = prev[2] * s;
+      }
       const nx = ux - (ux - prev[0]) * s;
       const ny = uy - (uy - prev[1]) * s;
       return clampPos([nx, ny, nw, nh]);
@@ -234,9 +310,9 @@ export function WorldMap({
   useEffect(() => {
     if (selectedIso) {
       const c = byIso.get(selectedIso);
-      if (c) flyTo(continentBox(c.continent), c.continent);
+      if (c) flyTo(continentBox(c.continent, worldBoxRef.current), c.continent);
     } else if (initialZoom !== "World") {
-      flyTo(continentBox(initialZoom), initialZoom);
+      flyTo(continentBox(initialZoom, worldBoxRef.current), initialZoom);
     }
     mounted.current = true;
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -249,7 +325,7 @@ export function WorldMap({
     if (!c || !cen) return;
     const [x, y, w, h] = vbRef.current;
     const inside = cen[0] >= x && cen[0] <= x + w && cen[1] >= y && cen[1] <= y + h;
-    if (!inside) flyTo(continentBox(c.continent), c.continent);
+    if (!inside) flyTo(continentBox(c.continent, worldBoxRef.current), c.continent);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedIso]);
 
@@ -391,7 +467,6 @@ export function WorldMap({
           fill = FB[fb].fill;
           fillOpacity = 0.9;
         } else if (showClimate) {
-          // 気候ラスター表示時は国境線と選択強調を優先し、塗りを抑える
           fill = sel ? meta.color : "#f8fafc";
           fillOpacity = sel ? 0.35 : 0.15;
         } else if (heatMeta) {
@@ -457,7 +532,7 @@ export function WorldMap({
 
   const markerR = vb[2] * 0.0045;
   const labelFontSize = Math.max(4.5, Math.min(11, vb[2] * 0.0095));
-  const showMarkers = forceMarkers || vb[2] > MAP.w * 0.5;
+  const showMarkers = forceMarkers || vb[2] > worldBox[2] * 0.5;
   const selCen = selectedIso ? MAP.cen[selectedIso] : null;
   const selMeta = selectedIso
     ? continentMeta(byIso.get(selectedIso)?.continent ?? "Africa")
@@ -469,7 +544,7 @@ export function WorldMap({
         <button
           type="button"
           className={`wmap__zoom${active === "World" ? " wmap__zoom--on" : ""}`}
-          onClick={() => flyTo(WORLD, "World")}
+          onClick={() => flyTo(worldBox, "World")}
         >
           {t("map.world")}
         </button>
@@ -481,7 +556,7 @@ export function WorldMap({
             style={
               active === c.name ? { borderColor: c.color, background: c.tint } : undefined
             }
-            onClick={() => flyTo(continentBox(c.name), c.name)}
+            onClick={() => flyTo(continentBox(c.name, worldBox), c.name)}
           >
             {c.emoji} {continentLabel(lang, c.name)}
           </button>

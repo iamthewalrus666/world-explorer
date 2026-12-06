@@ -36,3 +36,9 @@
 - Muse 実装: Figshare から koppen_geiger_tif.zip（約92MB）を取得し 1991_2020/koppen_geiger_0p1.tif を data-source/ に配置（.gitignore 済み・原本はコミットしない）。npm run climate-raster で public/climate_koppen.png（1960×1000、190KB、13区分色＋透過を確認）と src/data/climate_grid.json を生成。ビルド検証通過。WorldMap.tsx には今回も useRef ジェネリクス欠落があり Muse が復元（2回目）。
 - モバイル最適化は @media (max-width: 640px / 480px) の CSS 追記のみで、App.tsx 変更なし。
 - ブランチ feat/climate-raster-overlay（1e48ea3）→ ユーザー承認後に main へマージ（aa5134c）、Actions デプロイ成功・ライブ確認済み（JS ハッシュ一致、climate_koppen.png 200・189,999 bytes）。
+
+## 2026-12-06 追加依頼: 最小ズーム時の上下空白の最適化
+- ユーザー要望: 「最小まで縮小したとき全景が見えなくてもよい。上下の空きは少しだけ」。
+- Gemini 方式: ResizeObserver で SVG 実測アスペクト比を取得し、縦長画面では最小ズームの viewBox 高さを MAP.h×1.08（上下各約4%余白）に固定して幅を自動計算、初期中心は MAP.w×0.54（欧州・アフリカ・アジア寄り）。横長画面（aspect >= 約1.81）では従来の全景を維持。preserveAspectRatio="xMidYMid meet" は維持し座標変換は不変。
+- Muse 実装: WorldMap.tsx 完全置換＋styles.css 追記（モバイルでフレーム高さ 50〜52vh、SVG をフレームいっぱいに）。useRef ジェネリクス欠落は3回目も復元。ビルド検証通過。
+- ブランチ fix/mobile-map-aspect、ユーザーのマージ承認待ち。
