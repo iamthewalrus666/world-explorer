@@ -47,4 +47,4 @@
 - Gemini 設計・実装: src/data/kyote_quiz.ts（新規・8問）、src/components/KyoteQuiz.tsx（新規）、src/components/Quiz.tsx（完全置換・既存9ゲーム＋ウクライナクイズ維持、起動カード追加）、styles.css 追記。
 - 設計: 各問題は evidenceIds で study.ts の EVIDENCE_MAP を直接参照し、統計根拠・出典を二重管理しない。資料は統計表と比較バー（電源構成3か国など）。解答後に正誤・解説・出典を表示し、誤答復習リスト付き。
 - Muse 検証: 参照される evidence ID 13件すべて実在（欠落なし）、Quiz.tsx 差分は追加分のみで既存機能の欠落なし、ビルド通過。
-- ブランチ feat/kyote-reading-quiz、ユーザーのマージ承認待ち。
+- ブランチ feat/kyote-reading-quiz（333a9b8）→ ユーザー承認後に main へマージ（1ef4e7c）、Actions デプロイ成功・ライブ確認済み。統合改訂プランの全フェーズ完了。
