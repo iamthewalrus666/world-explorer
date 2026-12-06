@@ -2230,4 +2230,256 @@ body {
   margin: 0;
   font-size: 0.74rem;
   color: #64748b;
+}/* ===== 気候区分ラスター凡例・解説カード ===== */
+.wmap__climate-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 5px 6px;
+  padding: 6px 8px 2px;
+}
+
+.wmap__climate-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 7px;
+  border: 1px solid #cbd5e1;
+  border-radius: 999px;
+  background: #ffffff;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: #1e293b;
+  cursor: pointer;
+}
+
+.wmap__climate-chip--on {
+  border-color: #0f172a;
+  background: #f1f5f9;
+  box-shadow: 0 0 0 1px #0f172a;
+}
+
+.wmap__climate-swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  border: 1px solid rgba(15, 23, 42, 0.2);
+}
+
+.wmap__climate-hint {
+  font-size: 0.74rem;
+  color: #64748b;
+  margin-left: 4px;
+}
+
+.wmap__climate-dl {
+  margin: 6px 0;
+  display: grid;
+  gap: 4px;
+  font-size: 0.8rem;
+  color: #334155;
+}
+
+.wmap__climate-dl > div {
+  display: flex;
+  gap: 8px;
+}
+
+.wmap__climate-dl dt {
+  flex: 0 0 68px;
+  font-weight: 700;
+  color: #475569;
+}
+
+.wmap__climate-dl dd {
+  margin: 0;
+}/* ===== スマートフォン表示の最適化（PC / iPad 744px+ には影響させない） ===== */
+@media (max-width: 640px) {
+  /* ヘッダー全体の圧縮と折り返し整理 */
+  .topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 8px;
+    padding: 6px 10px;
+    min-width: 0;
+  }
+
+  .brand {
+    flex: 0 0 auto;
+    white-space: nowrap;
+    padding: 2px 4px;
+    font-size: 0.92rem;
+  }
+
+  .search {
+    flex: 1 1 140px;
+    min-width: 0;
+  }
+
+  .search__input {
+    width: 100%;
+    min-width: 0;
+    padding: 5px 26px 5px 28px;
+    font-size: 0.85rem;
+  }
+
+  /* 1. 上部タブ：横スクロール可能な1行に固定（縦折り返し禁止） */
+  .tabs {
+    order: 3;
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+  }
+
+  .tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .tab {
+    flex: 0 0 auto;
+    width: auto;
+    white-space: nowrap;
+    word-break: keep-all;
+    padding: 5px 10px;
+    font-size: 0.8rem;
+    line-height: 1.25;
+  }
+
+  /* 地図コンテナの余白圧縮 */
+  .wmap {
+    min-width: 0;
+    padding: 6px 8px;
+    gap: 6px;
+  }
+
+  /* 2. 大陸ズームボタン & 3. レイヤー切替ボタン：横スクロール可能な1行に固定 */
+  .wmap__zooms,
+  .wmap__heat-controls {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 5px;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding: 2px 0;
+  }
+
+  .wmap__zooms::-webkit-scrollbar,
+  .wmap__heat-controls::-webkit-scrollbar {
+    display: none;
+  }
+
+  .wmap__zoom,
+  .wmap__heat-btn {
+    flex: 0 0 auto;
+    width: auto;
+    white-space: nowrap;
+    word-break: keep-all;
+    padding: 5px 9px;
+    font-size: 0.78rem;
+    line-height: 1.25;
+  }
+
+  /* 気候区分凡例チップもモバイルでは1行横スクロールにして地図の縦領域を守る */
+  .wmap__climate-legend {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding: 4px 2px;
+  }
+
+  .wmap__climate-legend::-webkit-scrollbar {
+    display: none;
+  }
+
+  .wmap__climate-chip,
+  .wmap__climate-hint {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+
+  /* 地図本体をファーストビューで広く確保 */
+  .wmap__frame {
+    min-height: 44vh;
+  }
+
+  .wmap__overlay-legend {
+    font-size: 0.72rem;
+    padding: 2px 4px;
+    gap: 4px 10px;
+  }
+
+  .wmap__hint {
+    font-size: 0.7rem;
+    margin: 2px 0 0;
+  }
+
+  .wmap__info-card {
+    margin: 4px 2px 2px;
+    padding: 8px 10px;
+  }
+}
+
+/* 狭幅スマートフォン（iPhone SE / 標準 iPhone 縦向き：480px以下）向けの高密度圧縮 */
+@media (max-width: 480px) {
+  .topbar {
+    gap: 5px 6px;
+    padding: 5px 8px;
+  }
+
+  .brand {
+    font-size: 0.85rem;
+  }
+
+  .tab {
+    padding: 4px 9px;
+    font-size: 0.76rem;
+  }
+
+  .wmap {
+    padding: 4px 6px;
+    gap: 4px;
+  }
+
+  .wmap__zoom,
+  .wmap__heat-btn {
+    padding: 4px 8px;
+    font-size: 0.74rem;
+  }
+
+  .wmap__frame {
+    min-height: 48vh;
+  }
+
+  .app-footer {
+    font-size: 0.7rem;
+    padding: 4px 8px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
 }
