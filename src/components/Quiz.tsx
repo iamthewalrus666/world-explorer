@@ -14,17 +14,37 @@ import {
 import { Flag } from "./Flag";
 import { CountryShape, hasShape } from "./CountryShape";
 import { FindGame } from "./FindGame";
-import { FlagMatchGame } from "./FlagMatchGame"; // CHANGED
-import { UkraineQuiz } from "./UkraineQuiz"; // CHANGED
-import { CompareGame } from "./CompareGame"; // CHANGED
-import { SortGame } from "./SortGame"; // CHANGED
+import { FlagMatchGame } from "./FlagMatchGame";
+import { UkraineQuiz } from "./UkraineQuiz";
+import { CompareGame } from "./CompareGame";
+import { SortGame } from "./SortGame";
+import { KyoteQuiz } from "./KyoteQuiz";
 
-type Mode = "capital" | "flag" | "shape" | "population" | "continent" | "where" | "match" | "compare" | "sort"; // CHANGED
+type Mode =
+  | "capital"
+  | "flag"
+  | "shape"
+  | "population"
+  | "continent"
+  | "where"
+  | "match"
+  | "compare"
+  | "sort";
 type Scope = Continent | "All";
 
 const ROUND = 10;
-const WORLD_MODE_IDS: Mode[] = ["capital", "flag", "shape", "population", "continent", "where", "match", "compare", "sort"]; // CHANGED
-const MODE_IDS = WORLD_MODE_IDS; // alias kept for existing code
+const WORLD_MODE_IDS: Mode[] = [
+  "capital",
+  "flag",
+  "shape",
+  "population",
+  "continent",
+  "where",
+  "match",
+  "compare",
+  "sort",
+];
+const MODE_IDS = WORLD_MODE_IDS;
 
 interface Question {
   country: Country;
@@ -59,17 +79,29 @@ function buildRound(countries: Country[], mode: Mode, scope: Scope, lang: Lang):
   return targets.map((country) => {
     if (mode === "capital") {
       const answer = displayCapital(lang, country);
-      const distractors = sampleUnique(base.map((c) => displayCapital(lang, c)), answer, 3);
+      const distractors = sampleUnique(
+        base.map((c) => displayCapital(lang, c)),
+        answer,
+        3
+      );
       return { country, answer, options: shuffle([answer, ...distractors]) };
     }
     if (mode === "flag" || mode === "shape") {
       const answer = displayName(lang, country);
-      const distractors = sampleUnique(base.map((c) => displayName(lang, c)), answer, 3);
+      const distractors = sampleUnique(
+        base.map((c) => displayName(lang, c)),
+        answer,
+        3
+      );
       return { country, answer, options: shuffle([answer, ...distractors]) };
     }
     if (mode === "population") {
       const answer = int(country.population);
-      const distractors = sampleUnique(base.map((c) => int(c.population)), answer, 3);
+      const distractors = sampleUnique(
+        base.map((c) => int(c.population)),
+        answer,
+        3
+      );
       return { country, answer, options: shuffle([answer, ...distractors]) };
     }
     const answer = country.continent;
@@ -79,7 +111,13 @@ function buildRound(countries: Country[], mode: Mode, scope: Scope, lang: Lang):
 }
 
 const cheerKey = (pct: number): StringKey =>
-  pct === 100 ? "cheer.perfect" : pct >= 70 ? "cheer.great" : pct >= 40 ? "cheer.nice" : "cheer.keep";
+  pct === 100
+    ? "cheer.perfect"
+    : pct >= 70
+    ? "cheer.great"
+    : pct >= 40
+    ? "cheer.nice"
+    : "cheer.keep";
 
 export function Quiz({ countries }: { countries: Country[] }) {
   const t = useT();
@@ -91,50 +129,60 @@ export function Quiz({ countries }: { countries: Country[] }) {
   const [score, setScore] = useState(0);
   const [picked, setPicked] = useState<string | null>(null);
   const [playWhere, setPlayWhere] = useState(false);
-  const [playMatch, setPlayMatch] = useState(false); // CHANGED
-  const [playUa, setPlayUa] = useState(false); // CHANGED
-  const [playCompare, setPlayCompare] = useState(false); // CHANGED
-  const [playSort, setPlaySort] = useState(false); // CHANGED
-  const [mistakes, setMistakes] = useState<{ q: Question; picked: string }[]>([]); // CHANGED
-  const [showMistakes, setShowMistakes] = useState(false); // CHANGED
+  const [playMatch, setPlayMatch] = useState(false);
+  const [playUa, setPlayUa] = useState(false);
+  const [playCompare, setPlayCompare] = useState(false);
+  const [playSort, setPlaySort] = useState(false);
+  const [playKyote, setPlayKyote] = useState(false);
+  const [mistakes, setMistakes] = useState<{ q: Question; picked: string }[]>([]);
+  const [showMistakes, setShowMistakes] = useState(false);
 
   const start = () => {
     if (mode === "where") {
       setPlayWhere(true);
       return;
     }
-    if (mode === "match") { // CHANGED
-      setPlayMatch(true); // CHANGED
-      return; // CHANGED
-    } // CHANGED
-    if (mode === "compare") { setPlayCompare(true); return; } // CHANGED
-    if (mode === "sort") { setPlaySort(true); return; } // CHANGED
+    if (mode === "match") {
+      setPlayMatch(true);
+      return;
+    }
+    if (mode === "compare") {
+      setPlayCompare(true);
+      return;
+    }
+    if (mode === "sort") {
+      setPlaySort(true);
+      return;
+    }
     setRound(buildRound(countries, mode, scope, lang));
     setIdx(0);
     setScore(0);
     setPicked(null);
-    setMistakes([]); // CHANGED
-    setShowMistakes(false); // CHANGED
+    setMistakes([]);
+    setShowMistakes(false);
   };
 
   const scopes: Scope[] = useMemo(() => ["All", ...CONTINENTS.map((c) => c.name)], []);
   const scopeLabel = (s: Scope) => (s === "All" ? t("quiz.scope.all") : continentLabel(lang, s));
 
+  if (playKyote) {
+    return <KyoteQuiz onExit={() => setPlayKyote(false)} />;
+  }
   if (playWhere) {
     return <FindGame countries={countries} scope={scope} onExit={() => setPlayWhere(false)} />;
   }
-  if (playMatch) { // CHANGED
-    return <FlagMatchGame countries={countries} scope={scope} onExit={() => setPlayMatch(false)} />; // CHANGED
-  } // CHANGED
-  if (playUa) { // CHANGED
-    return <UkraineQuiz onExit={() => setPlayUa(false)} />; // CHANGED
-  } // CHANGED
-  if (playCompare) { // CHANGED
-    return <CompareGame countries={countries} scope={scope} onExit={() => setPlayCompare(false)} />; // CHANGED
-  } // CHANGED
-  if (playSort) { // CHANGED
-    return <SortGame countries={countries} scope={scope} onExit={() => setPlaySort(false)} />; // CHANGED
-  } // CHANGED
+  if (playMatch) {
+    return <FlagMatchGame countries={countries} scope={scope} onExit={() => setPlayMatch(false)} />;
+  }
+  if (playUa) {
+    return <UkraineQuiz onExit={() => setPlayUa(false)} />;
+  }
+  if (playCompare) {
+    return <CompareGame countries={countries} scope={scope} onExit={() => setPlayCompare(false)} />;
+  }
+  if (playSort) {
+    return <SortGame countries={countries} scope={scope} onExit={() => setPlaySort(false)} />;
+  }
 
   // ---- setup ----
   if (!round) {
@@ -142,6 +190,21 @@ export function Quiz({ countries }: { countries: Country[] }) {
       <div className="quiz quiz--setup">
         <h2 className="quiz__title">{t("quiz.title")}</h2>
         <p className="quiz__lead">{t("quiz.lead")}</p>
+
+        {/* 共テ地理 資料読み取りクイズ（フェーズ4） */}
+        <div className="quiz__group">
+          <h3 className="quiz__group-title">📘 共通テスト地理</h3>
+          <button
+            type="button"
+            className="mode-card mode-card--kyote"
+            onClick={() => setPlayKyote(true)}
+          >
+            <span className="mode-card__label">資料読み取りクイズ（全8問）</span>
+            <span className="mode-card__blurb">
+              『世界の統計2026』の表・グラフ＋村瀬『系統地理』の因果で国・地域を推理する4択演習
+            </span>
+          </button>
+        </div>
 
         <div className="quiz__group">
           <h3 className="quiz__group-title">{t("quiz.game")}</h3>
@@ -180,13 +243,13 @@ export function Quiz({ countries }: { countries: Country[] }) {
           {t("quiz.start")}
         </button>
 
-        <div className="quiz__group" style={{ marginTop: 28 }}> {/* CHANGED */}
-          <h3 className="quiz__group-title">{t("quiz.ukraine")}</h3> {/* CHANGED */}
-          <button type="button" className="mode-card" onClick={() => setPlayUa(true)}> {/* CHANGED */}
-            <span className="mode-card__label">{t("quiz.ukraine.label")}</span> {/* CHANGED */}
-            <span className="mode-card__blurb">{t("quiz.ukraine.blurb")}</span> {/* CHANGED */}
-          </button> {/* CHANGED */}
-        </div> {/* CHANGED */}
+        <div className="quiz__group" style={{ marginTop: 28 }}>
+          <h3 className="quiz__group-title">{t("quiz.ukraine")}</h3>
+          <button type="button" className="mode-card" onClick={() => setPlayUa(true)}>
+            <span className="mode-card__label">{t("quiz.ukraine.label")}</span>
+            <span className="mode-card__blurb">{t("quiz.ukraine.blurb")}</span>
+          </button>
+        </div>
       </div>
     );
   }
@@ -194,7 +257,6 @@ export function Quiz({ countries }: { countries: Country[] }) {
   // ---- results ----
   if (idx >= round.length) {
     const pct = Math.round((score / round.length) * 100);
-    // CHANGED: helper to display answer value correctly per mode
     const displayVal = (val: string) =>
       mode === "continent" ? continentLabel(lang, val as Continent) : val;
 
@@ -213,7 +275,6 @@ export function Quiz({ countries }: { countries: Country[] }) {
           </button>
         </div>
 
-        {/* CHANGED: error zones */}
         {mistakes.length > 0 && (
           <>
             <button
@@ -233,8 +294,12 @@ export function Quiz({ countries }: { countries: Country[] }) {
                         {displayName(lang, mq.country)}
                       </div>
                       <div className="quiz__mistake-answers">
-                        <span className="quiz__mistake-wrong">✗ {t("quiz.yourAnswer")}: {displayVal(mp)}</span>
-                        <span className="quiz__mistake-right">✓ {t("quiz.rightAnswer")}: {displayVal(mq.answer)}</span>
+                        <span className="quiz__mistake-wrong">
+                          ✗ {t("quiz.yourAnswer")}: {displayVal(mp)}
+                        </span>
+                        <span className="quiz__mistake-right">
+                          ✓ {t("quiz.rightAnswer")}: {displayVal(mq.answer)}
+                        </span>
                       </div>
                     </div>
                   </div>
@@ -257,7 +322,7 @@ export function Quiz({ countries }: { countries: Country[] }) {
     if (opt === q.answer) {
       setScore((s) => s + 1);
     } else {
-      setMistakes((m) => [...m, { q, picked: opt }]); // CHANGED: track wrong answers
+      setMistakes((m) => [...m, { q, picked: opt }]);
     }
   };
   const next = () => {
@@ -316,7 +381,13 @@ export function Quiz({ countries }: { countries: Country[] }) {
             else cls += " option--dim";
           }
           return (
-            <button key={opt} type="button" className={cls} onClick={() => pick(opt)} disabled={answered}>
+            <button
+              key={opt}
+              type="button"
+              className={cls}
+              onClick={() => pick(opt)}
+              disabled={answered}
+            >
               {mode === "continent" ? continentLabel(lang, opt as Continent) : opt}
             </button>
           );
