@@ -42,3 +42,9 @@
 - Gemini 方式: ResizeObserver で SVG 実測アスペクト比を取得し、縦長画面では最小ズームの viewBox 高さを MAP.h×1.08（上下各約4%余白）に固定して幅を自動計算、初期中心は MAP.w×0.54（欧州・アフリカ・アジア寄り）。横長画面（aspect >= 約1.81）では従来の全景を維持。preserveAspectRatio="xMidYMid meet" は維持し座標変換は不変。
 - Muse 実装: WorldMap.tsx 完全置換＋styles.css 追記（モバイルでフレーム高さ 50〜52vh、SVG をフレームいっぱいに）。useRef ジェネリクス欠落は3回目も復元。ビルド検証通過。
 - ブランチ fix/mobile-map-aspect（f191b59）→ ユーザー承認後に main へマージ（f0f9819）、Actions デプロイ成功・ライブ確認済み（JS ハッシュ一致）。
+
+## 2026-12-07 フェーズ4: 共テ資料読み取りクイズ
+- Gemini 設計・実装: src/data/kyote_quiz.ts（新規・8問）、src/components/KyoteQuiz.tsx（新規）、src/components/Quiz.tsx（完全置換・既存9ゲーム＋ウクライナクイズ維持、起動カード追加）、styles.css 追記。
+- 設計: 各問題は evidenceIds で study.ts の EVIDENCE_MAP を直接参照し、統計根拠・出典を二重管理しない。資料は統計表と比較バー（電源構成3か国など）。解答後に正誤・解説・出典を表示し、誤答復習リスト付き。
+- Muse 検証: 参照される evidence ID 13件すべて実在（欠落なし）、Quiz.tsx 差分は追加分のみで既存機能の欠落なし、ビルド通過。
+- ブランチ feat/kyote-reading-quiz、ユーザーのマージ承認待ち。

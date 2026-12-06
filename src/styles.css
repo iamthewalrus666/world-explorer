@@ -2505,4 +2505,333 @@ body {
     min-height: 310px;
     max-height: calc(100vh - 195px);
   }
+}/* ===== フェーズ4：共テ地理 資料読み取りクイズ ===== */
+.mode-card--kyote {
+  width: 100%;
+  border-color: #2563eb;
+  background: #eff6ff;
+}
+
+.kyote-quiz {
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+.kyote-quiz__topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-bottom: 12px;
+}
+
+.kyote-quiz__back {
+  padding: 6px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #334155;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.kyote-quiz__cat-badge {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #dbeafe;
+  color: #1d4ed8;
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
+.kyote-quiz__prompt {
+  margin: 0 0 12px;
+  font-size: 0.96rem;
+  font-weight: 600;
+  line-height: 1.6;
+  color: #0f172a;
+}
+
+.kyote-quiz__visual {
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  background: #f8fafc;
+  padding: 12px;
+  margin-bottom: 14px;
+}
+
+.kyote-quiz__visual-caption {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #1e293b;
+  margin-bottom: 8px;
+}
+
+.kyote-quiz__visual-note {
+  margin: 8px 0 0;
+  font-size: 0.74rem;
+  color: #64748b;
+}
+
+.kyote-quiz__table-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.kyote-quiz__table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #ffffff;
+  font-size: 0.86rem;
+}
+
+.kyote-quiz__table th,
+.kyote-quiz__table td {
+  border: 1px solid #cbd5e1;
+  padding: 7px 10px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.kyote-quiz__table th {
+  background: #e2e8f0;
+  color: #0f172a;
+  font-weight: 700;
+}
+
+.kyote-quiz__bars {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.kyote-quiz__bar-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  font-size: 0.76rem;
+  color: #334155;
+  margin-bottom: 2px;
+}
+
+.kyote-quiz__bar-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.kyote-quiz__bar-swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+
+.kyote-quiz__bar-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.kyote-quiz__bar-label {
+  flex: 0 0 24px;
+  font-weight: 700;
+  font-size: 0.88rem;
+  color: #0f172a;
+}
+
+.kyote-quiz__bar-track {
+  flex: 1 1 auto;
+  display: flex;
+  height: 24px;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #e2e8f0;
+}
+
+.kyote-quiz__bar-seg {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  overflow: hidden;
+}
+
+.kyote-quiz__ev-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.kyote-quiz__ev-card {
+  background: #ffffff;
+  border-left: 3px solid #2563eb;
+  border-radius: 6px;
+  padding: 8px 10px;
+  font-size: 0.85rem;
+}
+
+.kyote-quiz__ev-head {
+  font-size: 0.82rem;
+  color: #334155;
+  margin-bottom: 2px;
+}
+
+.kyote-quiz__ev-val {
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.kyote-quiz__ev-note {
+  font-size: 0.74rem;
+  color: #64748b;
+  margin-top: 2px;
+}
+
+.kyote-quiz__options {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.kyote-quiz__option {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #0f172a;
+  text-align: left;
+  font-size: 0.88rem;
+  line-height: 1.45;
+  cursor: pointer;
+}
+
+.kyote-quiz__option-num {
+  flex: 0 0 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  color: #334155;
+  font-size: 0.78rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 1px;
+}
+
+.kyote-quiz__option--correct {
+  border-color: #16a34a;
+  background: #f0fdf4;
+}
+
+.kyote-quiz__option--correct .kyote-quiz__option-num {
+  background: #16a34a;
+  color: #ffffff;
+}
+
+.kyote-quiz__option--wrong {
+  border-color: #dc2626;
+  background: #fef2f2;
+}
+
+.kyote-quiz__option--wrong .kyote-quiz__option-num {
+  background: #dc2626;
+  color: #ffffff;
+}
+
+.kyote-quiz__option--dim {
+  opacity: 0.55;
+}
+
+.kyote-quiz__explain {
+  margin-top: 14px;
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+}
+
+.kyote-quiz__explain-head {
+  font-weight: 700;
+  font-size: 0.96rem;
+  margin-bottom: 6px;
+}
+
+.kyote-quiz__explain-body {
+  margin: 0 0 8px;
+  font-size: 0.86rem;
+  line-height: 1.55;
+  color: #1e293b;
+}
+
+.kyote-quiz__explain-sources {
+  font-size: 0.74rem;
+  color: #64748b;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: 10px;
+}
+
+.kyote-quiz__next-wrap {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.kyote-quiz__mistakes-wrap {
+  margin-top: 16px;
+  width: 100%;
+  text-align: left;
+}
+
+.kyote-quiz__mistakes {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.kyote-quiz__mistake-card {
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 10px 12px;
+  background: #f8fafc;
+  font-size: 0.84rem;
+}
+
+.kyote-quiz__mistake-cat {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #1d4ed8;
+  margin-bottom: 4px;
+}
+
+.kyote-quiz__mistake-prompt {
+  margin: 0 0 6px;
+  font-weight: 600;
+}
+
+.kyote-quiz__mistake-wrong {
+  margin: 0 0 2px;
+  color: #b91c1c;
+}
+
+.kyote-quiz__mistake-right {
+  margin: 0 0 6px;
+  color: #15803d;
+  font-weight: 600;
+}
+
+.kyote-quiz__mistake-exp {
+  margin: 0;
+  color: #334155;
+  line-height: 1.5;
 }
