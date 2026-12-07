@@ -2834,4 +2834,41 @@ body {
   margin: 0;
   color: #334155;
   line-height: 1.5;
+}/* ===== プレート地形レイヤー（海嶺・海溝・ホットスポット） ===== */
+.wmap__tect-label {
+  font-weight: 700;
+  cursor: pointer;
+  paint-order: stroke;
+  stroke: #ffffff;
+  stroke-width: 2.4px;
+  stroke-linejoin: round;
+  user-select: none;
+}
+
+.wmap__tect-label--ridge {
+  fill: #c2410c;
+}
+
+.wmap__tect-label--trench {
+  fill: #6b21a8;
+}
+
+.wmap__tect-label--hotspot {
+  fill: #be123c;
+}
+
+.wmap__tect-label--sel {
+  text-decoration: underline;
+}
+
+.wmap__info-badge--ridge {
+  background: #ea580c;
+}
+
+.wmap__info-badge--trench {
+  background: #7e22ce;
+}
+
+.wmap__info-badge--hotspot {
+  background: #e11d48;
 }

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import mapData from "../data/worldmap.json";
 import climateOceanData from "../data/climate_ocean.json";
 import climateGridRaw from "../data/climate_grid.json";
+import tectonicsRaw from "../data/tectonics.json";
 import {
   CLIMATE_ZONES,
   CLIMATE_ZONE_BY_CODE,
@@ -60,9 +61,38 @@ interface ClimateGridData {
   dataBase64: string;
 }
 
+interface TectonicLine {
+  id: string;
+  name: string;
+  shortName: string;
+  plates: string;
+  boundary: string;
+  examPoint: string;
+  source: string;
+  d: string;
+  labelPos: [number, number];
+}
+
+interface HotspotPoint {
+  id: string;
+  name: string;
+  shortName: string;
+  plate: string;
+  examPoint: string;
+  source: string;
+  pos: [number, number];
+}
+
+interface TectonicsData {
+  ridges: TectonicLine[];
+  trenches: TectonicLine[];
+  hotspots: HotspotPoint[];
+}
+
 const MAP = mapData as MapData;
 const CLIMATE_OCEAN = climateOceanData as ClimateOceanData;
 const CLIMATE_GRID = climateGridRaw as ClimateGridData;
+const TECTONICS = tectonicsRaw as TectonicsData;
 
 let decodedClimateBytes: Uint8Array | null = null;
 function lookupClimateCode(ux: number, uy: number): number {
@@ -83,9 +113,7 @@ type Box = [number, number, number, number];
 
 const WORLD: Box = [0, 0, MAP.w, MAP.h];
 const MINW = 90;
-// 最小ズーム時の上下余白率（上下各4%、合計8%）
 const WORLD_PAD_Y_FACTOR = 1.08;
-// スマホ等で左右が見切れる際の初期中心X（ユーラシア・アフリカ・日本が見渡しやすい位置）
 const DEFAULT_CENTER_X_RATIO = 0.54;
 
 function computeWorldBox(frameAspect: number | null): Box {
@@ -94,11 +122,9 @@ function computeWorldBox(frameAspect: number | null): Box {
   }
   const targetH = MAP.h * WORLD_PAD_Y_FACTOR;
   const fullAspect = MAP.w / targetH;
-  // PC / 横長画面では従来どおり全景を表示
   if (frameAspect >= fullAspect) {
     return WORLD;
   }
-  // スマホ縦画面などでは高さをフレームいっぱいに合わせ、左右は見切れてよい
   const w = Math.max(MINW, Math.min(MAP.w, targetH * frameAspect));
   const h = targetH;
   const cx = MAP.w * DEFAULT_CENTER_X_RATIO;
@@ -168,6 +194,9 @@ type OverlaySelection =
   | { kind: "current"; item: OceanCurrent }
   | { kind: "latitude"; item: LatitudeLine }
   | { kind: "climate"; item: ClimateZoneMeta; point: [number, number] }
+  | { kind: "ridge"; item: TectonicLine }
+  | { kind: "trench"; item: TectonicLine }
+  | { kind: "hotspot"; item: HotspotPoint }
   | null;
 
 export function WorldMap({
@@ -194,6 +223,7 @@ export function WorldMap({
   const [showClimate, setShowClimate] = useState(false);
   const [showCurrents, setShowCurrents] = useState(false);
   const [showLatitudes, setShowLatitudes] = useState(false);
+  const [showTectonics, setShowTectonics] = useState(false);
   const [overlaySelection, setOverlaySelection] = useState<OverlaySelection>(null);
 
   const neighborSet = useMemo(() => {
@@ -247,7 +277,6 @@ export function WorldMap({
     raf.current = requestAnimationFrame(step);
   }, []);
 
-  // SVG 要素の実測アスペクト比を監視し、「世界全体」表示中は即座に最適 viewBox へ同期
   useEffect(() => {
     const svg = svgRef.current;
     if (!svg) return;
@@ -295,7 +324,6 @@ export function WorldMap({
       nw = Math.min(maxW, Math.max(MINW, nw));
       let s = nw / prev[2];
       let nh = prev[3] * s;
-      // 縮小時に縦方向が最小ズーム上限を超えないよう制限
       if (nh > maxH) {
         nh = maxH;
         s = nh / prev[3];
@@ -358,6 +386,17 @@ export function WorldMap({
       setOverlaySelection(null);
     }
   }, [showClimate, overlaySelection]);
+
+  useEffect(() => {
+    if (
+      !showTectonics &&
+      (overlaySelection?.kind === "ridge" ||
+        overlaySelection?.kind === "trench" ||
+        overlaySelection?.kind === "hotspot")
+    ) {
+      setOverlaySelection(null);
+    }
+  }, [showTectonics, overlaySelection]);
 
   const handleClimateTapAt = useCallback(
     (clientX: number, clientY: number) => {
@@ -611,6 +650,13 @@ export function WorldMap({
         >
           🌐 緯線・気圧帯
         </button>
+        <button
+          type="button"
+          className={`wmap__heat-btn wmap__heat-btn--overlay${showTectonics ? " wmap__heat-btn--on" : ""}`}
+          onClick={() => setShowTectonics((v) => !v)}
+        >
+          🌋 プレート地形
+        </button>
       </div>
 
       <div className="wmap__frame">
@@ -659,7 +705,7 @@ export function WorldMap({
 
           <g className="wmap__land">{landEls}</g>
 
-          {/* ケッペン気候区分 ラスター重ね合わせ（国境線の下に配置） */}
+          {/* ケッペン気候区分 ラスター重ね合わせ */}
           {showClimate && (
             <image
               href="./climate_koppen.png"
@@ -757,7 +803,7 @@ export function WorldMap({
             </g>
           )}
 
-          {/* 海流レイヤー（20本・ベジェ曲線・タップ解説付き） */}
+          {/* 海流レイヤー */}
           {showCurrents && (
             <g className="wmap__currents">
               {CLIMATE_OCEAN.currents.map((cur) => {
@@ -815,6 +861,184 @@ export function WorldMap({
                       }}
                     >
                       {cur.shortName}
+                    </text>
+                  </g>
+                );
+              })}
+            </g>
+          )}
+
+          {/* プレート地形レイヤー（海嶺・海溝・ホットスポット） */}
+          {showTectonics && (
+            <g className="wmap__tectonics">
+              {/* 海嶺（広がる境界） */}
+              {TECTONICS.ridges.map((r) => {
+                const isSel =
+                  overlaySelection?.kind === "ridge" &&
+                  overlaySelection.item.id === r.id;
+                return (
+                  <g key={r.id}>
+                    <path
+                      d={r.d}
+                      fill="none"
+                      stroke="#ea580c"
+                      strokeWidth={isSel ? 3.8 : 2.3}
+                      strokeDasharray="7 3"
+                      vectorEffect="non-scaling-stroke"
+                      opacity={isSel ? 1 : 0.9}
+                      pointerEvents="none"
+                    />
+                    <path
+                      d={r.d}
+                      fill="none"
+                      stroke="transparent"
+                      strokeWidth={16}
+                      vectorEffect="non-scaling-stroke"
+                      className="wmap__hit"
+                      role="button"
+                      tabIndex={0}
+                      aria-label={`${r.name}（海嶺・広がる境界）`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        if (!dragged.current) {
+                          setOverlaySelection({ kind: "ridge", item: r });
+                        }
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          setOverlaySelection({ kind: "ridge", item: r });
+                        }
+                      }}
+                    />
+                    <text
+                      x={r.labelPos[0]}
+                      y={r.labelPos[1] - 4}
+                      textAnchor="middle"
+                      fontSize={labelFontSize * 0.92}
+                      className={`wmap__tect-label wmap__tect-label--ridge${isSel ? " wmap__tect-label--sel" : ""}`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        if (!dragged.current) {
+                          setOverlaySelection({ kind: "ridge", item: r });
+                        }
+                      }}
+                    >
+                      {r.shortName}
+                    </text>
+                  </g>
+                );
+              })}
+
+              {/* 海溝（狭まる境界） */}
+              {TECTONICS.trenches.map((tr) => {
+                const isSel =
+                  overlaySelection?.kind === "trench" &&
+                  overlaySelection.item.id === tr.id;
+                return (
+                  <g key={tr.id}>
+                    <path
+                      d={tr.d}
+                      fill="none"
+                      stroke="#7e22ce"
+                      strokeWidth={isSel ? 4.0 : 2.5}
+                      vectorEffect="non-scaling-stroke"
+                      opacity={isSel ? 1 : 0.9}
+                      pointerEvents="none"
+                    />
+                    <path
+                      d={tr.d}
+                      fill="none"
+                      stroke="transparent"
+                      strokeWidth={16}
+                      vectorEffect="non-scaling-stroke"
+                      className="wmap__hit"
+                      role="button"
+                      tabIndex={0}
+                      aria-label={`${tr.name}（海溝・狭まる境界）`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        if (!dragged.current) {
+                          setOverlaySelection({ kind: "trench", item: tr });
+                        }
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          setOverlaySelection({ kind: "trench", item: tr });
+                        }
+                      }}
+                    />
+                    <text
+                      x={tr.labelPos[0]}
+                      y={tr.labelPos[1] - 4}
+                      textAnchor="middle"
+                      fontSize={labelFontSize * 0.92}
+                      className={`wmap__tect-label wmap__tect-label--trench${isSel ? " wmap__tect-label--sel" : ""}`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        if (!dragged.current) {
+                          setOverlaySelection({ kind: "trench", item: tr });
+                        }
+                      }}
+                    >
+                      {tr.shortName}
+                    </text>
+                  </g>
+                );
+              })}
+
+              {/* ホットスポット */}
+              {TECTONICS.hotspots.map((hs) => {
+                const isSel =
+                  overlaySelection?.kind === "hotspot" &&
+                  overlaySelection.item.id === hs.id;
+                const r = isSel ? markerR * 1.9 : markerR * 1.35;
+                return (
+                  <g key={hs.id} transform={`translate(${hs.pos[0]}, ${hs.pos[1]})`}>
+                    <circle
+                      r={r}
+                      fill="#e11d48"
+                      stroke="#ffffff"
+                      strokeWidth={1.4}
+                      vectorEffect="non-scaling-stroke"
+                      pointerEvents="none"
+                    />
+                    {/* iPad/スマホ用タップ判定エリア */}
+                    <circle
+                      r={Math.max(r * 2.2, 8)}
+                      fill="transparent"
+                      className="wmap__hit"
+                      role="button"
+                      tabIndex={0}
+                      aria-label={`${hs.name}（ホットスポット）`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        if (!dragged.current) {
+                          setOverlaySelection({ kind: "hotspot", item: hs });
+                        }
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          setOverlaySelection({ kind: "hotspot", item: hs });
+                        }
+                      }}
+                    />
+                    <text
+                      x={0}
+                      y={-r - 3}
+                      textAnchor="middle"
+                      fontSize={labelFontSize * 0.9}
+                      className={`wmap__tect-label wmap__tect-label--hotspot${isSel ? " wmap__tect-label--sel" : ""}`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        if (!dragged.current) {
+                          setOverlaySelection({ kind: "hotspot", item: hs });
+                        }
+                      }}
+                    >
+                      {hs.shortName}
                     </text>
                   </g>
                 );
@@ -918,7 +1142,7 @@ export function WorldMap({
         </svg>
       </div>
 
-      {/* 気候区分 13色凡例（タップでも解説を表示可能） */}
+      {/* 気候区分 13色凡例 */}
       {showClimate && (
         <div className="wmap__climate-legend" role="group" aria-label="ケッペン気候区分凡例">
           {CLIMATE_ZONES.map((z) => {
@@ -946,25 +1170,33 @@ export function WorldMap({
         </div>
       )}
 
-      {/* 海流・緯線の凡例 */}
-      {(showCurrents || showLatitudes) && (
+      {/* 海流・緯線・プレート地形の凡例 */}
+      {(showCurrents || showLatitudes || showTectonics) && (
         <div className="wmap__overlay-legend">
           {showCurrents && (
             <span>
               <strong style={{ color: "#dc2626" }}>━▶ 暖流</strong> ／{" "}
-              <strong style={{ color: "#2563eb" }}>┅▶ 寒流</strong>（海流をタップで解説）
+              <strong style={{ color: "#2563eb" }}>┅▶ 寒流</strong>
             </span>
           )}
           {showLatitudes && (
             <span>
               <strong>─ 赤道</strong> ／ <strong>┄ 回帰線・60°</strong> ／{" "}
-              <strong>┈ 30°</strong>（緯線をタップで気圧帯解説）
+              <strong>┈ 30°</strong>
+            </span>
+          )}
+          {showTectonics && (
+            <span>
+              <strong style={{ color: "#ea580c" }}>┅ 海嶺（広がる）</strong> ／{" "}
+              <strong style={{ color: "#7e22ce" }}>━ 海溝（狭まる）</strong> ／{" "}
+              <strong style={{ color: "#e11d48" }}>● ホットスポット</strong>
+              （タップで解説）
             </span>
           )}
         </div>
       )}
 
-      {/* タップ解説パネル（海流・緯線・気候区分共通） */}
+      {/* タップ解説パネル（海流・緯線・気候区分・プレート地形共通） */}
       {overlaySelection && (
         <div className="wmap__info-card" role="region" aria-live="polite">
           <div className="wmap__info-head">
@@ -984,6 +1216,30 @@ export function WorldMap({
                   <span className="wmap__info-badge wmap__info-badge--lat">緯線・気圧帯</span>
                   <strong>{overlaySelection.item.name}</strong>
                   <span className="wmap__info-sub">（{overlaySelection.item.belt}）</span>
+                </>
+              ) : overlaySelection.kind === "ridge" ? (
+                <>
+                  <span className="wmap__info-badge wmap__info-badge--ridge">
+                    海嶺・{overlaySelection.item.boundary}
+                  </span>
+                  <strong>{overlaySelection.item.name}</strong>
+                  <span className="wmap__info-sub">（{overlaySelection.item.plates}）</span>
+                </>
+              ) : overlaySelection.kind === "trench" ? (
+                <>
+                  <span className="wmap__info-badge wmap__info-badge--trench">
+                    海溝・{overlaySelection.item.boundary}
+                  </span>
+                  <strong>{overlaySelection.item.name}</strong>
+                  <span className="wmap__info-sub">（{overlaySelection.item.plates}）</span>
+                </>
+              ) : overlaySelection.kind === "hotspot" ? (
+                <>
+                  <span className="wmap__info-badge wmap__info-badge--hotspot">
+                    ホットスポット
+                  </span>
+                  <strong>{overlaySelection.item.name}</strong>
+                  <span className="wmap__info-sub">（{overlaySelection.item.plate}）</span>
                 </>
               ) : (
                 <>
