@@ -5,17 +5,29 @@ import { categoryMeta, EVIDENCE_MAP, GEO_CATEGORIES, loadCountryStudyCards } fro
 export function GeoStudySection({
   iso2,
   focusCardId,
+  staticCards,
+  titleOverride,
 }: {
   iso2: string;
   focusCardId?: string | null;
+  staticCards?: GeoStudyCard[];
+  titleOverride?: string;
 }) {
-  const [cards, setCards] = useState<GeoStudyCard[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [activeCat, setActiveCat] = useState<GeoCategory | "top" | "all">("top");
+  const [cards, setCards] = useState<GeoStudyCard[]>(staticCards ?? []);
+  const [loading, setLoading] = useState(!staticCards);
+  const [activeCat, setActiveCat] = useState<GeoCategory | "top" | "all">(
+    staticCards ? "all" : "top"
+  );
   const [openExtra, setOpenExtra] = useState<Record<string, boolean>>({});
   const cardRefs = useRef<Record<string, HTMLElement | null>>({});
 
   useEffect(() => {
+    if (staticCards) {
+      setCards(staticCards);
+      setLoading(false);
+      setActiveCat("all");
+      return;
+    }
     let cancelled = false;
     setLoading(true);
     setActiveCat(focusCardId ? "all" : "top");
@@ -27,7 +39,7 @@ export function GeoStudySection({
     return () => {
       cancelled = true;
     };
-  }, [iso2, focusCardId]);
+  }, [iso2, focusCardId, staticCards]);
 
   useEffect(() => {
     if (!focusCardId || loading) return;
@@ -47,6 +59,8 @@ export function GeoStudySection({
     return cards.filter((c) => c.category === activeCat);
   }, [cards, activeCat]);
 
+  const headingTitle = titleOverride ?? `📘 共テ地理の要点（${cards.length}）`;
+
   if (loading) {
     return (
       <section className="detail__section">
@@ -60,9 +74,9 @@ export function GeoStudySection({
 
   return (
     <section className="detail__section geo-study">
-      <h3 className="detail__section-title">📘 共テ地理の要点（{cards.length}）</h3>
+      <h3 className="detail__section-title">{headingTitle}</h3>
 
-      {cards.length > 1 && (
+      {!staticCards && cards.length > 1 && (
         <div className="geo-study__tabs" role="tablist" aria-label="分野フィルター">
           <button
             type="button"
@@ -112,6 +126,11 @@ export function GeoStudySection({
                 <span className="study-card__badge">
                   {cat.emoji} {cat.label}
                 </span>
+                {card.isTopicCard && (
+                  <span className="study-card__badge study-card__badge--topic">
+                    🌐 系統地理テーマ
+                  </span>
+                )}
                 <span className="study-card__scope">📍 {card.regionScope}</span>
               </div>
 

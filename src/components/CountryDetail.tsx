@@ -1,11 +1,18 @@
-import { japaneseCountry } from "../lib/i18n";
-import { GeoStudySection } from "./GeoStudySection";
-import { useEffect } from "react"; // CHANGED
+import { useEffect } from "react";
 import type { Country } from "../types";
 import { continentMeta } from "../lib/continents";
-import { continentLabel, displayCapital, displayName, useLang, useT } from "../lib/i18n";
+import {
+  continentLabel,
+  displayCapital,
+  displayName,
+  japaneseCountry,
+  useLang,
+  useT,
+} from "../lib/i18n";
+import { TOPIC_STUDY_CARDS } from "../lib/study";
 import { Flag } from "./Flag";
 import { CountryShape } from "./CountryShape";
+import { GeoStudySection } from "./GeoStudySection";
 import {
   area,
   decimal,
@@ -55,23 +62,27 @@ export function CountryDetail({
   const t = useT();
   const { lang } = useLang();
 
-  // CHANGED: close panel on Escape key
   useEffect(() => {
     if (!country) return;
-    const handler = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    const handler = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
     document.addEventListener("keydown", handler);
     return () => document.removeEventListener("keydown", handler);
   }, [country, onClose]);
 
+  // 国未選択時は、系統地理テーマカード一覧（村瀬『系統地理』第1講 地形）を表示
   if (!country) {
     return (
-      <aside className="detail detail--empty">
-        <div className="detail__placeholder">
-          <span className="detail__placeholder-icon" aria-hidden>
-            🧭
-          </span>
-          <p>{t("detail.placeholder")}</p>
+      <aside className="detail detail--topics">
+        <div className="topic-panel__head">
+          <p className="topic-panel__lead">{t("detail.placeholder")}</p>
         </div>
+        <GeoStudySection
+          iso2="TOPIC"
+          staticCards={TOPIC_STUDY_CARDS}
+          titleOverride={`📖 系統地理テーマ学習：第1講 地形（全${TOPIC_STUDY_CARDS.length}枚）`}
+        />
       </aside>
     );
   }
@@ -80,7 +91,6 @@ export function CountryDetail({
   const pk = peaceBandKey(country.peaceIndex);
   const peaceStr = pk ? `${peaceValue(country.peaceIndex)} · ${t(PEACE_KEY[pk])}` : "—";
 
-  // 日本語専用：日本語データを直接読む
   const jaData = japaneseCountry(country);
   const facts = jaData?.facts ?? country.knownFor;
   const animalStr = jaData?.animal ?? country.animal ?? null;
@@ -99,7 +109,8 @@ export function CountryDetail({
           <h2 className="detail__name">{displayName(lang, country)}</h2>
           <p className="detail__sub">
             <span className="detail__continent-dot" style={{ background: meta.color }} />
-            {continentLabel(lang, country.continent)} · {subregionsJa[country.subregion] ?? country.subregion}
+            {continentLabel(lang, country.continent)} ·{" "}
+            {subregionsJa[country.subregion] ?? country.subregion}
           </p>
           <p className="detail__capital">
             <span aria-hidden>🏛️</span> {t("detail.capital")}: <b>{displayCapital(lang, country)}</b>
@@ -134,14 +145,13 @@ export function CountryDetail({
         </section>
       )}
 
-      {/* CHANGED: national symbols section */}
       {(animalStr || plantStr || dishStr) && (
         <section className="detail__section">
           <h3 className="detail__section-title">{t("detail.symbols")}</h3>
           <div className="stats">
             {animalStr && <Stat label={t("stat.animal")} value={animalStr} />}
-            {plantStr  && <Stat label={t("stat.plant")}  value={plantStr}  />}
-            {dishStr   && <Stat label={t("stat.dish")}   value={dishStr}   />}
+            {plantStr && <Stat label={t("stat.plant")} value={plantStr} />}
+            {dishStr && <Stat label={t("stat.dish")} value={dishStr} />}
           </div>
         </section>
       )}
@@ -235,4 +245,28 @@ export function CountryDetail({
   );
 }
 
-const subregionsJa: Record<string,string> = {"Northern Africa": "北アフリカ", "Middle Africa": "中部アフリカ", "Western Africa": "西アフリカ", "Eastern Africa": "東アフリカ", "Southern Africa": "南部アフリカ", "Western Asia": "西アジア", "Southern Asia": "南アジア", "Eastern Asia": "東アジア", "South-Eastern Asia": "東南アジア", "South-Eastern Asi": "東南アジア", "Central Asia": "中央アジア", "Southern Europe": "南ヨーロッパ", "Eastern Europe": "東ヨーロッパ", "Western Europe": "西ヨーロッパ", "Northern Europe": "北ヨーロッパ", "Caribbean": "カリブ海地域", "Central America": "中央アメリカ", "Northern America": "北アメリカ", "South America": "南アメリカ", "Australia and New Zealand": "オーストラリア・ニュージーランド", "Melanesia": "メラネシア", "Micronesia": "ミクロネシア", "Polynesia": "ポリネシア"};
+const subregionsJa: Record<string, string> = {
+  "Northern Africa": "北アフリカ",
+  "Middle Africa": "中部アフリカ",
+  "Western Africa": "西アフリカ",
+  "Eastern Africa": "東アフリカ",
+  "Southern Africa": "南部アフリカ",
+  "Western Asia": "西アジア",
+  "Southern Asia": "南アジア",
+  "Eastern Asia": "東アジア",
+  "South-Eastern Asia": "東南アジア",
+  "South-Eastern Asi": "東南アジア",
+  "Central Asia": "中央アジア",
+  "Southern Europe": "南ヨーロッパ",
+  "Eastern Europe": "東ヨーロッパ",
+  "Western Europe": "西ヨーロッパ",
+  "Northern Europe": "北ヨーロッパ",
+  Caribbean: "カリブ海地域",
+  "Central America": "中央アメリカ",
+  "Northern America": "北アメリカ",
+  "South America": "南アメリカ",
+  "Australia and New Zealand": "オーストラリア・ニュージーランド",
+  Melanesia: "メラネシア",
+  Micronesia: "ミクロネシア",
+  Polynesia: "ポリネシア",
+};
