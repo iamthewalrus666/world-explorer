@@ -71,7 +71,7 @@ export function CountryDetail({
     return () => document.removeEventListener("keydown", handler);
   }, [country, onClose]);
 
-  // 国未選択時は、系統地理テーマカード一覧（村瀬『系統地理』第1講 地形）を表示
+  // 国未選択時は、系統地理テーマカード一覧（第1講〜第2講・全16枚）を表示
   if (!country) {
     return (
       <aside className="detail detail--topics">
@@ -81,7 +81,7 @@ export function CountryDetail({
         <GeoStudySection
           iso2="TOPIC"
           staticCards={TOPIC_STUDY_CARDS}
-          titleOverride={`📖 系統地理テーマ学習：第1講 地形（全${TOPIC_STUDY_CARDS.length}枚）`}
+          titleOverride={`📖 系統地理テーマ学習（全${TOPIC_STUDY_CARDS.length}枚）`}
         />
       </aside>
     );

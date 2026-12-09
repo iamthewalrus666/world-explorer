@@ -1,11 +1,28 @@
 import evidenceRaw from "../data/study/evidence.json";
 import searchIndexRaw from "../data/study/search-index.json";
 import lecture01TopicsRaw from "../data/study/topics/lecture01_landforms.json";
+import lecture02TopicsRaw from "../data/study/topics/lecture02_climate_water.json";
 import type { GeoCategory, GeoStudyCard, StatEvidence, StudySearchEntry } from "../types";
 
 export const EVIDENCE_MAP = evidenceRaw as Record<string, StatEvidence>;
-export const TOPIC_STUDY_CARDS = [...(lecture01TopicsRaw as GeoStudyCard[])].sort(
-  (a, b) => a.priority - b.priority
+
+const lecture01Cards: GeoStudyCard[] = (lecture01TopicsRaw as GeoStudyCard[]).map((c) => ({
+  ...c,
+  lecture: c.lecture ?? "第1講 地形",
+}));
+
+const lecture02Cards: GeoStudyCard[] = (lecture02TopicsRaw as GeoStudyCard[]).map((c) => ({
+  ...c,
+  lecture: c.lecture ?? "第2講 気候・陸水と海洋",
+}));
+
+export const TOPIC_STUDY_CARDS: GeoStudyCard[] = [
+  ...lecture01Cards,
+  ...lecture02Cards,
+].sort((a, b) => a.priority - b.priority);
+
+export const TOPIC_LECTURES: string[] = Array.from(
+  new Set(TOPIC_STUDY_CARDS.map((c) => c.lecture).filter((v): v is string => Boolean(v)))
 );
 
 const baseSearchIndex = searchIndexRaw as StudySearchEntry[];
@@ -16,6 +33,7 @@ const topicSearchEntries: StudySearchEntry[] = TOPIC_STUDY_CARDS.map((card) => (
   regionScope: card.regionScope,
   keywords: [
     ...(card.terms?.map((t) => t.term) ?? []),
+    ...(card.lecture ? [card.lecture] : []),
     card.knowledgeRef,
   ],
 }));

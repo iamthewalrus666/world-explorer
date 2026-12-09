@@ -1,6 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { GeoCategory, GeoStudyCard } from "../types";
-import { categoryMeta, EVIDENCE_MAP, GEO_CATEGORIES, loadCountryStudyCards } from "../lib/study";
+import {
+  categoryMeta,
+  EVIDENCE_MAP,
+  GEO_CATEGORIES,
+  loadCountryStudyCards,
+  TOPIC_LECTURES,
+} from "../lib/study";
 
 export function GeoStudySection({
   iso2,
@@ -18,6 +24,7 @@ export function GeoStudySection({
   const [activeCat, setActiveCat] = useState<GeoCategory | "top" | "all">(
     staticCards ? "all" : "top"
   );
+  const [selectedLecture, setSelectedLecture] = useState<string>("all");
   const [openExtra, setOpenExtra] = useState<Record<string, boolean>>({});
   const cardRefs = useRef<Record<string, HTMLElement | null>>({});
 
@@ -26,6 +33,7 @@ export function GeoStudySection({
       setCards(staticCards);
       setLoading(false);
       setActiveCat("all");
+      setSelectedLecture("all");
       return;
     }
     let cancelled = false;
@@ -54,10 +62,14 @@ export function GeoStudySection({
   }, [cards]);
 
   const visibleCards = useMemo(() => {
+    if (staticCards) {
+      if (selectedLecture === "all") return cards;
+      return cards.filter((c) => c.lecture === selectedLecture);
+    }
     if (activeCat === "top") return cards.slice(0, 5);
     if (activeCat === "all") return cards;
     return cards.filter((c) => c.category === activeCat);
-  }, [cards, activeCat]);
+  }, [cards, activeCat, staticCards, selectedLecture]);
 
   const headingTitle = titleOverride ?? `📘 共テ地理の要点（${cards.length}）`;
 
@@ -75,6 +87,31 @@ export function GeoStudySection({
   return (
     <section className="detail__section geo-study">
       <h3 className="detail__section-title">{headingTitle}</h3>
+
+      {staticCards && TOPIC_LECTURES.length > 1 && (
+        <div className="geo-study__tabs" role="tablist" aria-label="講フィルター">
+          <button
+            type="button"
+            className={`geo-study__tab${selectedLecture === "all" ? " geo-study__tab--on" : ""}`}
+            onClick={() => setSelectedLecture("all")}
+          >
+            すべて（{cards.length}）
+          </button>
+          {TOPIC_LECTURES.map((lec) => {
+            const count = cards.filter((c) => c.lecture === lec).length;
+            return (
+              <button
+                key={lec}
+                type="button"
+                className={`geo-study__tab${selectedLecture === lec ? " geo-study__tab--on" : ""}`}
+                onClick={() => setSelectedLecture(lec)}
+              >
+                📖 {lec}（{count}）
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {!staticCards && cards.length > 1 && (
         <div className="geo-study__tabs" role="tablist" aria-label="分野フィルター">
@@ -128,7 +165,7 @@ export function GeoStudySection({
                 </span>
                 {card.isTopicCard && (
                   <span className="study-card__badge study-card__badge--topic">
-                    🌐 系統地理テーマ
+                    {card.lecture ? `📖 ${card.lecture}` : "🌐 系統地理テーマ"}
                   </span>
                 )}
                 <span className="study-card__scope">📍 {card.regionScope}</span>

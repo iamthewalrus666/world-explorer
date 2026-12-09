@@ -2892,4 +2892,14 @@ body {
   font-size: 0.82rem;
   color: #475569;
   line-height: 1.45;
+}/* ===== 第2講追加：テーマパネルの講フィルタータブ横並び維持 ===== */
+.detail--topics .geo-study__tabs {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.detail--topics .geo-study__tab {
+  flex: 0 0 auto;
+  white-space: nowrap;
 }
