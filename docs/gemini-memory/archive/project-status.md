@@ -61,4 +61,4 @@
 - Gemini 実装: types.ts（GeoStudyCard に isTopicCard / relatedIsos 追加）、src/data/study/topics/lecture01_landforms.json（新規・第1講8テーマ）、study.ts（TOPIC_STUDY_CARDS、関連テーマ自動マージ、検索インデックス自動登録）、GeoStudySection.tsx（テーマバッジ＋staticCards/titleOverride）、CountryDetail.tsx（未選択時にテーマ学習パネル表示）、styles.css 追記。
 - Muse 検証: 彼女の完全置換ファイルは整形・コメント差分が大きいが内容の欠落がないことを差分で確認、カード8枚の必須フィールド完備を確認、ビルド通過。
 - 経緯メモ: 送信は2回失敗した（1回目は Google 確認待ちで失効、2回目はデバイスブラウザ経由で Gemini が定型文の無回答を返した）。3回目にクラウドブラウザ経由で正常に交付された。
-- ブランチ feat/murase-lecture01-study-cards、ユーザーのマージ承認待ち。
+- ブランチ feat/murase-lecture01-study-cards（78244da）→ ユーザー承認後に main へマージ（3cc2935）、Actions デプロイ成功・ライブ確認済み（JS ハッシュ一致）。
