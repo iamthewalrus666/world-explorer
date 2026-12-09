@@ -84,6 +84,7 @@ export interface GeoStudyCard {
   priority: number;
   isTopicCard?: boolean;
   relatedIsos?: string[];
+  lecture?: string;
 }
 
 export interface StudySearchEntry {
