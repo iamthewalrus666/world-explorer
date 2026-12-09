@@ -55,3 +55,10 @@
 - 実装: scripts/build_tectonics.mjs（新規、緯度経度→geoEqualEarth投影）で src/data/tectonics.json を生成。海嶺4本（大西洋中央海嶺・東太平洋海膨・中央インド洋海嶺・南東インド洋海嶺）・海溝6本（日本海溝・マリアナ海溝・ペルー・チリ海溝・ジャワ海溝・アリューシャン海溝・トンガ海溝）・ホットスポット6地点（ハワイ・アイスランド・イエローストーン・ガラパゴス・レユニオン・アファール）。WorldMap に「🌋 プレート地形」トグルとタップ解説パネルを統合、styles.css 追記。
 - Muse 検証: PB2002 プレート境界 GeoJSON と照合 — 全10線の最大偏差は大西洋中央海嶺の3.8°、他は3.4°以下、海溝は1.3°以下。ホットスポット6地点の座標も正確。useRef ジェネリクス欠落は4回目も復元。ビルド通過。
 - ブランチ feat/plate-tectonics-layer（fcc448e）→ ユーザー承認後に main へマージ（460ce32）、Actions デプロイ成功・ライブ確認済み（JS ハッシュ一致）。
+
+## 2026-12-08 第1講「地形」学習カード群＋講構成の訂正
+- ユーザー決定3点: ①村瀬の講構成を原案（原書目次）どおりに訂正（Gemini の旧表＝第2講を気候/河川/海洋/植生に分割していたものは誤り。第2講は「気候・陸水と海洋」合併講）②統計2026の分類は2方式併用（6大分類=進捗管理、逐表等級 主/詳/歴/共/保=採用判断）③地図レイヤーだけでなく学習カードも行う。
+- Gemini 実装: types.ts（GeoStudyCard に isTopicCard / relatedIsos 追加）、src/data/study/topics/lecture01_landforms.json（新規・第1講8テーマ）、study.ts（TOPIC_STUDY_CARDS、関連テーマ自動マージ、検索インデックス自動登録）、GeoStudySection.tsx（テーマバッジ＋staticCards/titleOverride）、CountryDetail.tsx（未選択時にテーマ学習パネル表示）、styles.css 追記。
+- Muse 検証: 彼女の完全置換ファイルは整形・コメント差分が大きいが内容の欠落がないことを差分で確認、カード8枚の必須フィールド完備を確認、ビルド通過。
+- 経緯メモ: 送信は2回失敗した（1回目は Google 確認待ちで失効、2回目はデバイスブラウザ経由で Gemini が定型文の無回答を返した）。3回目にクラウドブラウザ経由で正常に交付された。
+- ブランチ feat/murase-lecture01-study-cards、ユーザーのマージ承認待ち。

@@ -2871,4 +2871,25 @@ body {
 
 .wmap__info-badge--hotspot {
   background: #e11d48;
+}/* ===== 系統地理テーマ学習カード（村瀬『系統地理』第1講 地形） ===== */
+.study-card__badge--topic {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.detail--topics {
+  overflow-y: auto;
+}
+
+.topic-panel__head {
+  padding: 12px 14px 4px;
+  border-bottom: 1px solid #e2e8f0;
+  background: #f8fafc;
+}
+
+.topic-panel__lead {
+  margin: 0 0 8px;
+  font-size: 0.82rem;
+  color: #475569;
+  line-height: 1.45;
 }

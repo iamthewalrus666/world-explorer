@@ -1,9 +1,29 @@
 import evidenceRaw from "../data/study/evidence.json";
 import searchIndexRaw from "../data/study/search-index.json";
+import lecture01TopicsRaw from "../data/study/topics/lecture01_landforms.json";
 import type { GeoCategory, GeoStudyCard, StatEvidence, StudySearchEntry } from "../types";
 
 export const EVIDENCE_MAP = evidenceRaw as Record<string, StatEvidence>;
-export const STUDY_SEARCH_INDEX = searchIndexRaw as StudySearchEntry[];
+export const TOPIC_STUDY_CARDS = [...(lecture01TopicsRaw as GeoStudyCard[])].sort(
+  (a, b) => a.priority - b.priority
+);
+
+const baseSearchIndex = searchIndexRaw as StudySearchEntry[];
+const topicSearchEntries: StudySearchEntry[] = TOPIC_STUDY_CARDS.map((card) => ({
+  iso2: card.iso2,
+  cardId: card.id,
+  title: card.title,
+  regionScope: card.regionScope,
+  keywords: [
+    ...(card.terms?.map((t) => t.term) ?? []),
+    card.knowledgeRef,
+  ],
+}));
+
+export const STUDY_SEARCH_INDEX: StudySearchEntry[] = [
+  ...baseSearchIndex,
+  ...topicSearchEntries,
+];
 
 export const GEO_CATEGORIES: { id: GeoCategory; label: string; emoji: string }[] = [
   { id: "nature-climate", label: "地形・気候", emoji: "⛰️" },
@@ -33,13 +53,21 @@ export async function loadCountryStudyCards(iso2: string): Promise<GeoStudyCard[
 
   const path = `../data/study/countries/${code}.json`;
   const loader = countryLoaders[path];
-  if (!loader) {
-    cache.set(code, []);
-    return [];
+  let countryCards: GeoStudyCard[] = [];
+
+  if (loader) {
+    const mod = await loader();
+    countryCards = [...mod.default];
   }
 
-  const mod = await loader();
-  const sorted = [...mod.default].sort((a, b) => a.priority - b.priority);
-  cache.set(code, sorted);
-  return sorted;
+  // 当該国が代表例（relatedIsos）に含まれる系統地理テーマカードを自動結合
+  const relatedTopics = TOPIC_STUDY_CARDS.filter(
+    (card) => card.iso2 === code || (card.relatedIsos ?? []).includes(code)
+  );
+
+  const merged = [...countryCards, ...relatedTopics].sort(
+    (a, b) => a.priority - b.priority
+  );
+  cache.set(code, merged);
+  return merged;
 }
