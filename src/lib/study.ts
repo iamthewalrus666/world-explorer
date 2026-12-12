@@ -1,11 +1,16 @@
 import evidenceRaw from "../data/study/evidence.json";
+import evidenceL04Raw from "../data/study/evidence_lecture04.json";
 import searchIndexRaw from "../data/study/search-index.json";
 import lecture01TopicsRaw from "../data/study/topics/lecture01_landforms.json";
 import lecture02TopicsRaw from "../data/study/topics/lecture02_climate_water.json";
 import lecture03TopicsRaw from "../data/study/topics/lecture03_environment.json";
+import lecture04TopicsRaw from "../data/study/topics/lecture04_agriculture.json";
 import type { GeoCategory, GeoStudyCard, StatEvidence, StudySearchEntry } from "../types";
 
-export const EVIDENCE_MAP = evidenceRaw as Record<string, StatEvidence>;
+export const EVIDENCE_MAP: Record<string, StatEvidence> = {
+  ...(evidenceRaw as Record<string, StatEvidence>),
+  ...(evidenceL04Raw as Record<string, StatEvidence>),
+};
 
 const lecture01Cards: GeoStudyCard[] = (lecture01TopicsRaw as GeoStudyCard[]).map((c) => ({
   ...c,
@@ -22,10 +27,16 @@ const lecture03Cards: GeoStudyCard[] = (lecture03TopicsRaw as GeoStudyCard[]).ma
   lecture: c.lecture ?? "第3講 環境問題",
 }));
 
+const lecture04Cards: GeoStudyCard[] = (lecture04TopicsRaw as GeoStudyCard[]).map((c) => ({
+  ...c,
+  lecture: c.lecture ?? "第4講 農林水産業",
+}));
+
 export const TOPIC_STUDY_CARDS: GeoStudyCard[] = [
   ...lecture01Cards,
   ...lecture02Cards,
   ...lecture03Cards,
+  ...lecture04Cards,
 ].sort((a, b) => a.priority - b.priority);
 
 export const TOPIC_LECTURES: string[] = Array.from(
