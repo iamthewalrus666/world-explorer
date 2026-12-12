@@ -2,6 +2,7 @@ import evidenceRaw from "../data/study/evidence.json";
 import searchIndexRaw from "../data/study/search-index.json";
 import lecture01TopicsRaw from "../data/study/topics/lecture01_landforms.json";
 import lecture02TopicsRaw from "../data/study/topics/lecture02_climate_water.json";
+import lecture03TopicsRaw from "../data/study/topics/lecture03_environment.json";
 import type { GeoCategory, GeoStudyCard, StatEvidence, StudySearchEntry } from "../types";
 
 export const EVIDENCE_MAP = evidenceRaw as Record<string, StatEvidence>;
@@ -16,9 +17,15 @@ const lecture02Cards: GeoStudyCard[] = (lecture02TopicsRaw as GeoStudyCard[]).ma
   lecture: c.lecture ?? "第2講 気候・陸水と海洋",
 }));
 
+const lecture03Cards: GeoStudyCard[] = (lecture03TopicsRaw as GeoStudyCard[]).map((c) => ({
+  ...c,
+  lecture: c.lecture ?? "第3講 環境問題",
+}));
+
 export const TOPIC_STUDY_CARDS: GeoStudyCard[] = [
   ...lecture01Cards,
   ...lecture02Cards,
+  ...lecture03Cards,
 ].sort((a, b) => a.priority - b.priority);
 
 export const TOPIC_LECTURES: string[] = Array.from(
